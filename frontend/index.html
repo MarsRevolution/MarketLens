@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#0a0a0c">
+  <title>MarketLens 观市 · A 股研究工作台</title>
+  <link rel="stylesheet" href="/styles.css?v=intraday-chart">
+  <script defer src="/app.js?v=intraday-chart"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/market" aria-label="MarketLens 市场首页"><i class="brand-mark"></i>MarketLens <span>观市</span></a>
+    <nav class="primary-nav" aria-label="主导航">
+      <a href="/market" data-route="market">市场</a>
+      <a href="/watchlist" data-route="watchlist">自选</a>
+    </nav>
+    <div class="top-actions"><button class="search-trigger" id="search-open" type="button"><span>⌕ 搜索股票</span><kbd>Ctrl K</kbd></button></div>
+  </header>
+  <main id="app" class="page" aria-live="polite"><div class="loading-shell"><span class="spinner"></span>正在载入行情</div></main>
+  <footer class="site-footer"><span>MarketLens 观市</span><span>模拟行情 · 数据仅用于产品演示</span></footer>
+  <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
+    <div class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" role="combobox" aria-label="搜索股票名称或代码" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" placeholder="搜索股票名称或代码"><button id="search-close" type="button" aria-label="关闭搜索">Esc</button></div>
+    <div class="search-content"><div class="search-caption" id="search-title">输入名称或代码</div><div id="search-results" role="listbox" aria-label="股票建议"></div><p id="search-empty" class="empty-copy" hidden></p></div>
+    <div class="search-hint">↑ ↓ 选择 <span>Enter 打开</span></div>
+  </dialog>
+  <dialog id="market-article" class="article-dialog" aria-labelledby="article-title">
+    <form method="dialog" class="article-close"><button type="submit" aria-label="关闭详情">关闭</button></form>
+    <article class="article-body"></article>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
