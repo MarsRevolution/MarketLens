@@ -1,11 +1,27 @@
 import re
 
-from fastapi import APIRouter, HTTPException, Query
+from typing import Annotated
 
-from app.providers import mock
+from fastapi import APIRouter, HTTPException, Path, Query
+from pydantic import BaseModel, Field
+
+from app.providers import live
+from app.providers import intel
+from app.providers import watch_polling
 
 router = APIRouter(prefix="/api")
 RANGES = {"1M", "3M", "1Y"}
+
+
+class IntelQuery(BaseModel):
+    query: str = Field(min_length=1, max_length=80)
+
+
+BrowserId = Annotated[str, Path(pattern=r"^[0-9a-f]{32}$")]
+
+
+class IntelWatchlist(BaseModel):
+    codes: list[Annotated[str, Field(pattern=r"^[0-9]{6}$")]]
 
 
 def validate_range(range_: str) -> str:
@@ -19,11 +35,52 @@ def health():
     return {"status": "ok"}
 
 
+@router.post("/intel/fetch")
+def fetch_intel(body: IntelQuery):
+    if not body.query.strip():
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "请输入股票代码或关键词"})
+    return intel.fetch_with_search(body.query)
+
+
+@router.get("/intel/watchlist/{client_id}")
+def get_intel_watchlist(client_id: BrowserId):
+    return watch_polling.watch_status(client_id)
+
+
+@router.post("/intel/watchlist/{client_id}")
+def set_intel_watchlist(client_id: BrowserId, body: IntelWatchlist):
+    return watch_polling.replace_watchlist(client_id, body.codes)
+
+
+@router.get("/intel/hotspots")
+def get_hotspots(limit: int = Query(default=12, ge=1, le=30)):
+    return intel.hotspots(limit)
+
+
+@router.get("/community")
+def get_community():
+    return intel.cached_community()
+
+
+@router.get("/intel/refresh-status")
+def get_intel_refresh_status():
+    return {**intel._refresh_state, "running": intel._refresh_lock.locked()}
+
+
+@router.get("/intel")
+def get_intel(query: str = Query(min_length=1, max_length=80), source: str = "all", sort: str = "time"):
+    if source not in intel.SOURCES:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "不支持的信息来源"})
+    if sort not in {"time", "hot"}:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "sort 必须为 time 或 hot"})
+    return intel.list_items(query, source, sort)
+
+
 @router.get("/stocks/search")
 def search_stocks(q: str = Query(min_length=1, max_length=32), limit: int = Query(default=8, ge=1, le=20)):
     if not q.strip():
         raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "q 去除空格后不能为空"})
-    return {"items": mock.search(q, limit)}
+    return {"items": live.search(q, limit)}
 
 
 @router.get("/stocks/{code}/history")
@@ -31,7 +88,7 @@ def stock_history(code: str, range: str = "1M"):
     if not re.fullmatch(r"\d{6}", code):
         raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "股票代码必须为六位数字"})
     selected_range = validate_range(range)
-    result = mock.history(code, selected_range)
+    result = live.history(code, selected_range)
     if result is None:
         raise HTTPException(status_code=404, detail={"code": "STOCK_NOT_FOUND", "message": "未找到股票"})
     return result
@@ -41,7 +98,7 @@ def stock_history(code: str, range: str = "1M"):
 def stock_quote(code: str):
     if not re.fullmatch(r"\d{6}", code):
         raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "股票代码必须为六位数字"})
-    result = mock.quote(code)
+    result = live.quote(code)
     if result is None:
         raise HTTPException(status_code=404, detail={"code": "STOCK_NOT_FOUND", "message": "未找到股票"})
     return result
@@ -49,4 +106,4 @@ def stock_quote(code: str):
 
 @router.get("/market/overview")
 def market_overview(range: str = "1M"):
-    return mock.overview(validate_range(range))
+    return live.overview(validate_range(range))

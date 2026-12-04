@@ -7,3 +7,4 @@ dist/
 .env
 /MarketLens-Linux-NoDocker.zip
 /test_server.py
+/stock_intel.db

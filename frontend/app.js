@@ -1,5 +1,6 @@
 /* MarketLens browser client. Set window.MARKETLENS_API_BASE before this file for a hosted API. */
-const API = window.MARKETLENS_API_BASE || `${location.protocol}//${location.hostname}:8000/api`;
+const localDev = location.port === '5173' && ['localhost', '127.0.0.1'].includes(location.hostname);
+const API = window.MARKETLENS_API_BASE || `${location.protocol}//${location.hostname}:${localDev ? 8001 : 8000}/api`;
 const app = document.querySelector('#app');
 const dialog = document.querySelector('#search-dialog');
 const input = document.querySelector('#search-input');
@@ -26,32 +27,37 @@ let sortDirection = -1;
 let chartRequestId = 0;
 let sessionWatch = [];
 let sessionRecent = [];
+const WATCH_KEY = 'marketlens.watch.v1';
+const WATCH_CLIENT_KEY = 'marketlens.watch-client.v1';
+let watchClientId;
+let syncedWatchList;
+let watchSyncInFlight = false;
+let watchSyncPending = false;
+let latestWatchStatus;
+let watchSyncError = '';
+let intelRequestId = 0;
 let rankingMode = 'turnover';
 let sectorSort = 'change_percent';
 let marketSectors = [];
 let showAllRanked = false;
 let heatmapPeriod = 'change_percent';
 let marketEditorial = {};
+let communityTimer;
+let communitySnapshot;
 let marketStocks = new Map();
 let breadthHistory = [];
 let breadthPeriod = 20;
+let breadthRefreshTimer;
 let ideasMode = 'popular';
 let ideaCode = '';
 let rankingExchange = '';
 let rankingQuery = '';
 let rankingMaxPE = '';
-let replayTimer;
 
-const RANKING_MODES = { turnover: '成交额', gainers: '涨幅榜', losers: '跌幅榜', relative: '放量', amplitude: '振幅', volume: '成交量', performance: '近 20 日', cap: '大市值', valuation: '高市盈率' };
+const RANKING_MODES = { turnover: '成交额', gainers: '涨幅榜', losers: '跌幅榜', relative: '放量', amplitude: '振幅', volume: '成交量', cap: '大市值', valuation: '高市盈率' };
 const RANK_FIELDS = { turnover: 'estimated_turnover', volume: 'volume', performance: 'return_20d', relative: 'relative_volume', amplitude: 'amplitude_percent', cap: 'market_cap', valuation: 'pe_ttm' };
-const SECTOR_SORTS = { change_percent: '当日涨跌', return_5d: '近 5 日', return_20d: '近 20 日', return_60d: '近 60 日', return_120d: '近 120 日', advance_ratio: '上涨占比', estimated_turnover: '估算成交额' };
-const MARKET_PERIODS = { change_percent: '当日', return_5d: '5 日', return_20d: '20 日', return_60d: '60 日', return_120d: '120 日' };
-const SAMPLE_REPORTS = [
-  { code: '600519', name: '贵州茅台', date: '2026-04-17', url: 'https://static.cninfo.com.cn/finalpage/2026-04-17/1225114741.PDF' },
-  { code: '002594', name: '比亚迪', date: '2026-03-28', url: 'https://static.cninfo.com.cn/finalpage/2026-03-28/1225045351.PDF' },
-  { code: '300750', name: '宁德时代', date: '2026-03-09', url: 'https://static.cninfo.com.cn/finalpage/2026-03-09/1225002666.PDF' },
-];
-const DISCLOSURE_SEARCH = 'https://www.cninfo.com.cn/new/commonUrl?url=disclosure%2Flist%2Fsearch';
+const SECTOR_SORTS = { change_percent: '当日涨跌', advance_ratio: '上涨占比', estimated_turnover: '成交额' };
+const MARKET_PERIODS = { change_percent: '当日' };
 
 function escapeHTML(value) {
   return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -60,7 +66,7 @@ function format(value, digits = 2) {
   return value == null || !Number.isFinite(Number(value)) ? '—' : Number(value).toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 function tone(value) { return value > 0 ? 'up' : value < 0 ? 'down' : 'flat'; }
-function signed(value, suffix = '') { return `${Number(value) > 0 ? '+' : ''}${format(value)}${suffix}`; }
+function signed(value, suffix = '') { return value == null ? '—' : `${Number(value) > 0 ? '+' : ''}${format(value)}${suffix}`; }
 function inBillions(value) { return value == null ? '—' : `${format(value / 100_000_000)} 亿`; }
 function stockLogo(stock) {
   const code = String(stock.code ?? '');
@@ -83,7 +89,7 @@ function setToast(message) {
 }
 function watchCodes() {
   try {
-    const value = JSON.parse(localStorage.getItem('marketlens.watch.v1') || '[]');
+    const value = JSON.parse(localStorage.getItem(WATCH_KEY) || '[]');
     return Array.isArray(value) ? [...new Set(value.filter(x => /^\d{6}$/.test(x)))] : [];
   } catch { return [...sessionWatch]; }
 }
@@ -94,11 +100,93 @@ function recentCodes() {
   } catch { return [...sessionRecent]; }
 }
 function saveCodes(key, values) {
-  try { localStorage.setItem(key, JSON.stringify(values)); return true; }
+  try {
+    localStorage.setItem(key, JSON.stringify(values));
+    if (key === WATCH_KEY) syncWatchPolling();
+    return true;
+  }
   catch {
-    if (key === 'marketlens.watch.v1') sessionWatch = [...values];
+    if (key === WATCH_KEY) sessionWatch = [...values];
     if (key === 'marketlens.recent.v1') sessionRecent = [...values];
     return false;
+  }
+}
+
+function pollingClientId() {
+  const stored = localStorage.getItem(WATCH_CLIENT_KEY);
+  if (/^[0-9a-f]{32}$/.test(stored || '')) return stored;
+  watchClientId ||= Array.from(crypto.getRandomValues(new Uint8Array(16)), byte => byte.toString(16).padStart(2, '0')).join('');
+  localStorage.setItem(WATCH_CLIENT_KEY, watchClientId);
+  return watchClientId;
+}
+
+function updateWatchPollingStatus() {
+  const label = document.querySelector('#watch-polling-status');
+  if (!label) return;
+  if (watchSyncError) {
+    label.textContent = watchSyncError;
+    return;
+  }
+  if (!latestWatchStatus) {
+    label.textContent = '正在同步自选资讯轮询…';
+    return;
+  }
+  const { stocks, interval_seconds } = latestWatchStatus;
+  if (!stocks.length) {
+    label.textContent = '添加自选股后，后端将自动轮询场外资讯。';
+    return;
+  }
+  const last = stocks.map(stock => stock.last_success).filter(Boolean).sort().at(-1);
+  const time = last && new Intl.DateTimeFormat('zh-CN', {
+    timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit',
+  }).format(new Date(last));
+  const interval = interval_seconds % 60 === 0 ? String(interval_seconds / 60) + ' 分钟' : String(interval_seconds) + ' 秒';
+  const failed = stocks.filter(stock => stock.error).length;
+  label.textContent = ['每 ' + interval + ' 自动抓取 ' + stocks.length + ' 只自选股',
+    time ? '上次自动更新于 ' + time : '等待首次自动更新',
+    failed ? failed + ' 只上次抓取失败' : ''].filter(Boolean).join(' · ');
+}
+
+async function syncWatchPolling() {
+  if (watchSyncInFlight) {
+    watchSyncPending = true;
+    return;
+  }
+  watchSyncInFlight = true;
+  try {
+    const codes = watchCodes().sort();
+    if (codes.length || localStorage.getItem(WATCH_CLIENT_KEY)) {
+      const clientId = pollingClientId();
+      const path = '/intel/watchlist/' + clientId;
+      const snapshot = JSON.stringify({ codes });
+      const syncKey = clientId + snapshot;
+      if (syncKey === syncedWatchList) {
+        latestWatchStatus = await getJSON(path, { force: true });
+        if (JSON.stringify(latestWatchStatus.stocks.map(stock => stock.code)) !== JSON.stringify(codes)) {
+          syncedWatchList = undefined;
+          watchSyncPending = true;
+        }
+      } else {
+        const response = await fetch(API + path, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: snapshot,
+        });
+        if (!response.ok) throw new Error('同步失败');
+        latestWatchStatus = await response.json();
+        syncedWatchList = syncKey;
+      }
+    } else {
+      latestWatchStatus = { stocks: [] };
+    }
+    watchSyncError = '';
+  } catch {
+    watchSyncError = '自选资讯轮询状态暂不可用，页面会自动重试。';
+  } finally {
+    watchSyncInFlight = false;
+    updateWatchPollingStatus();
+    if (watchSyncPending) {
+      watchSyncPending = false;
+      syncWatchPolling();
+    }
   }
 }
 function isWatched(code) { return watchCodes().includes(code); }
@@ -136,7 +224,12 @@ async function getJSON(path, { signal, force = false } = {}) {
 }
 function metaText(data) {
   const time = data?.as_of ? new Intl.DateTimeFormat('zh-CN', { timeZone: 'Asia/Shanghai', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(data.as_of)) : '时间未知';
-  return `${data?.is_mock ? '模拟行情' : '行情'} · ${time}`;
+  const source = ({
+    sina: '新浪财经实时数据',
+    tencent: '腾讯财经实时数据',
+    'eastmoney+sina': '东方财富 / 新浪财经数据',
+  })[data?.source] ?? '东方财富实时数据';
+  return `${source} · ${time}`;
 }
 function statusText(status) {
   return ({ pre_open: '盘前', open: '交易中', lunch_break: '午间休市', closed: '已收盘', holiday: '节假日休市', unknown: '状态未知' })[status] || '状态未知';
@@ -153,25 +246,25 @@ function indexCards(indices) {
     </button>`).join('')}</div>`;
 }
 function chartControls({ stock = false, indexName = '' } = {}) {
-  const title = stock ? '历史行情' : `<span id="index-chart-title">${escapeHTML(indexName)}</span><small>模拟行情</small>`;
+  const title = stock ? '历史行情' : `<span id="index-chart-title">${escapeHTML(indexName)}</span><small>真实行情</small>`;
   const ranges = stock ? ['1M', '3M', '1Y'] : ['1D', '1M', '3M', '1Y'];
   const selected = stock ? currentRange : marketRange;
   return `<div class="chart-head"><h2 class="section-title">${title}${stock ? ` <small id="chart-range-label">${RANGE_LABEL[currentRange]}</small>` : ''}</h2><span class="spacer"></span>${stock ? `<div class="chart-modes" aria-label="图表类型"><button type="button" data-mode="candle" aria-pressed="${chartMode === 'candle'}">日 K</button><button type="button" data-mode="line" aria-pressed="${chartMode === 'line'}">折线</button></div>` : ''}<div class="range-tabs" aria-label="时间范围">${ranges.map(range => `<button type="button" data-range="${range}" aria-pressed="${range === selected}">${range === '1D' ? '分时' : range}</button>`).join('')}</div></div>`;
 }
 function chartMarkup({ stock = false } = {}) {
-  return `<div class="chart-wrap"><canvas id="price-chart" tabindex="0" aria-label="${stock ? '股票历史行情图' : '指数走势图'}，使用左右方向键浏览数据"></canvas><div id="chart-tooltip" class="chart-tooltip" aria-hidden="true" hidden></div></div><div id="chart-summary" class="chart-summary" role="status">正在读取行情</div>`;
+  return `<div class="chart-wrap"><canvas id="price-chart" tabindex="0" aria-label="${stock ? '股票历史行情图' : '指数走势图'}，使用左右方向键浏览数据"></canvas><span class="chart-empty" aria-hidden="true" hidden>该区间暂无行情</span><div id="chart-tooltip" class="chart-tooltip" aria-hidden="true" hidden></div></div><div id="chart-summary" class="chart-summary" role="status">正在读取行情</div>`;
 }
 
 function selectIndexSeries(index) {
   chartData = (marketRange === '1D' ? index?.intraday : index?.trend) ?? [];
-  chartReference = index ? index.price - index.change : undefined;
+  chartReference = index?.price != null && index.change != null ? index.price - index.change : undefined;
 }
 function quoteTable(rows, { manage = false } = {}) {
   const headerCell = (label, key) => manage ? `<th scope="col" aria-sort="${sortKey === key ? (sortDirection > 0 ? 'ascending' : 'descending') : 'none'}"><button type="button" data-sort="${key}">${label}${sortKey === key ? (sortDirection > 0 ? ' ↑' : ' ↓') : ''}</button></th>` : `<th scope="col">${label}</th>`;
   return `<div class="table-scroll"><table class="quote-table"><thead><tr>${headerCell('名称 / 代码', 'name')}${headerCell('最新价', 'price')}${headerCell('涨跌幅', 'change_percent')}${manage ? '<th scope="col">成交量</th><th scope="col">操作</th>' : ''}</tr></thead><tbody>${rows.map(stock => `<tr><td>${stockLabel(stock)}</td><td>${format(stock.price)}</td><td class="${tone(stock.change_percent)}">${signed(stock.change_percent, '%')}</td>${manage ? `<td>${format(stock.volume / 10000, 0)} 万</td><td><button type="button" class="table-action" data-remove="${escapeHTML(stock.code)}" aria-label="移除${escapeHTML(stock.name)}">移除</button></td>` : ''}</tr>`).join('')}</tbody></table></div>`;
 }
 function statusNote() {
-  return `<div class="notice">样本覆盖沪深两市部分股票。行情、指数走势与衍生指标均为模拟演示数据。</div>`;
+  return `<div class="notice">行情与指数来自东方财富、新浪财经公开接口，报价存在源站延迟；停牌、未上市及特殊证券的部分指标可能为空。市场榜单展示当前接口返回的活跃股票。</div>`;
 }
 function errorMarkup(error, retry) {
   return `<section class="panel error-state"><strong>行情暂时无法载入</strong><p>${escapeHTML(error.message || '请检查服务连接后重试。')}</p><button class="primary-button" type="button" data-retry="${retry}">重试</button></section>`;
@@ -189,13 +282,18 @@ function scrollToSection(id) {
   document.getElementById(id)?.scrollIntoView({ block: 'start' });
 }
 
-function marketBreadth({ advancing, unchanged, declining, total }, aboveMA = {}, extremes) {
+function marketBreadth({ advancing, unchanged, declining, total, universe_total, coverage }, aboveMA = {}, extremes) {
+  const scope = coverage === 'complete' ? '全市场' : '部分覆盖';
+  const coverageLabel = universe_total ? ` · 行情源共 ${format(universe_total, 0)} 只` : '';
   const groups = [['上涨', advancing, 'up'], ['平盘', unchanged, 'flat'], ['下跌', declining, 'down']];
   return `<section class="panel breadth-panel" aria-labelledby="breadth-title">
-    <h2 class="section-title" id="breadth-title">市场宽度 <small>${total} 只模拟样本</small></h2>
-    <p class="data-caption">样本涨跌分布</p>
-    <div class="breadth-track" aria-hidden="true">${groups.filter(([, count]) => count).map(([, count, color]) => `<span class="${color}" style="flex-grow:${count}"></span>`).join('')}</div>
-    <dl class="breadth-counts">${groups.map(([label, count, color]) => `<div><dt>${label}</dt><dd class="${color}">${count}</dd></div>`).join('')}</dl>
+    <div class="breadth-main">
+      <div class="breadth-distribution">
+        <h2 class="section-title" id="breadth-title">市场宽度 <small>${scope} · 有行情 ${format(total, 0)} 只${coverageLabel}</small></h2>
+        <div class="breadth-track" aria-hidden="true">${groups.filter(([, count]) => count).map(([, count, color]) => `<span class="${color}" style="flex-grow:${count}"></span>`).join('')}</div>
+      </div>
+      <dl class="breadth-counts">${groups.map(([label, count, color]) => `<div><dt>${label}</dt><dd><strong class="${color}">${format(count, 0)}</strong><span>${total ? format(count / total * 100, 0) + '%' : '—'}</span></dd></div>`).join('')}</dl>
+    </div>
     ${Object.keys(aboveMA).length ? `<div class="ma-list">${[50, 200].map(period => {
       const count = aboveMA[period] ?? 0;
       const percent = total ? count / total * 100 : 0;
@@ -210,13 +308,13 @@ function heatmapPanel(sectors, selected) {
   return `<div class="industry-toolbar"><div><h2 class="section-title">行业热力图</h2><p class="data-caption">每格一只股票，颜色深浅表示涨跌幅大小</p></div>
     <div class="ranking-modes" role="group" aria-label="热力图周期">${Object.entries(MARKET_PERIODS).map(([key, label]) =>
       `<button type="button" data-heat-period="${key}" aria-pressed="${key === heatmapPeriod}">${label}</button>`).join('')}</div></div>
-    <div class="heatmap-grid">${sectors.map(sector => `<section class="heatmap-industry ${selected?.id === sector.id ? 'heatmap-selected' : ''}">
+    ${sectors.length ? `<div class="heatmap-grid">${sectors.map(sector => `<section class="heatmap-industry ${selected?.id === sector.id ? 'heatmap-selected' : ''}">
       <button type="button" class="heatmap-heading" data-heat-industry="${escapeHTML(sector.id)}" aria-pressed="${selected?.id === sector.id}"><span>${escapeHTML(sector.name)}</span>
       <strong class="${tone(sector[heatmapPeriod])}">${sector[heatmapPeriod] == null ? '—' : signed(sector[heatmapPeriod], '%')}</strong></button>
       <div class="heatmap-stocks">${sector.stocks.map(stock => {
         const change = stock[heatmapPeriod];
-        return `<a class="heat-cell ${tone(change)}" style="--heat:${0.09 + Math.abs(change ?? 0) / limit * 0.36}" href="/stock/${escapeHTML(stock.code)}" data-nav="/stock/${escapeHTML(stock.code)}"><span class="heat-symbol">${stockLogo(stock)}${escapeHTML(stock.name)}</span><b>${change == null ? '—' : signed(change, '%')}</b></a>`;
-      }).join('')}</div></section>`).join('')}</div>`;
+        return `<a class="heat-cell ${tone(change)}" style="--heat:${0.09 + Math.abs(change ?? 0) / limit * 0.38}" href="/stock/${escapeHTML(stock.code)}" data-nav="/stock/${escapeHTML(stock.code)}"><span class="heat-symbol">${stockLogo(stock)}<span>${escapeHTML(stock.name)}</span></span><b>${signed(change, '%')}</b></a>`;
+      }).join('')}</div></section>`).join('')}</div>` : '<p class="empty-copy">暂无可展示的行业行情。</p>'}`;
 }
 
 function hotlistsPanel(stocks) {
@@ -233,7 +331,7 @@ function hotlistsPanel(stocks) {
     const rows = stocks.filter(stock => field ? stock[field] != null : direction * stock.change_percent > 0)
       .sort((a, b) => field ? b[field] - a[field] : direction * (b.change_percent - a.change_percent)).slice(0, 4);
     return `<section class="panel hotlist-panel"><h3 class="section-title">${title}</h3>
-      ${rows.length ? `<ol>${rows.map(stock => `<li>${stockLink(stock)}<strong>${value(stock)}</strong></li>`).join('')}</ol>` : '<p class="data-caption">暂无样本数据</p>'}
+      ${rows.length ? `<ol>${rows.map(stock => `<li>${stockLink(stock)}<strong>${value(stock)}</strong></li>`).join('')}</ol>` : '<p class="data-caption">当前数据源没有返回该指标</p>'}
       <button type="button" class="stock-link inline-link" data-open-rank="${mode}">在筛选器查看 →</button></section>`;
   }).join('');
 }
@@ -254,10 +352,10 @@ function rankingPanel(sector, sectors) {
     ? (a, b) => (b[field] ?? -Infinity) - (a[field] ?? -Infinity)
     : (a, b) => direction * (b.change_percent - a.change_percent));
   const display = showAllRanked ? rows : rows.slice(0, 6);
-  return `<div class="industry-toolbar"><div><h2 class="section-title">发现个股</h2><p class="data-caption" aria-live="polite">${escapeHTML(sector?.name ?? '全部行业')} · ${rows.length} / ${sample.length} 只样本</p></div>
+  return `<div class="industry-toolbar"><div><h2 class="section-title">发现个股</h2><p class="data-caption" aria-live="polite">${escapeHTML(sector?.name ?? '全部行业')} · ${rows.length} / ${sample.length} 只活跃股票</p></div>
     <label>行业 <select id="ranking-industry"><option value="">全部行业</option>${sectors.map(item => `<option value="${escapeHTML(item.id)}" ${item.id === sector?.id ? 'selected' : ''}>${escapeHTML(item.name)}</option>`).join('')}</select></label></div>
     <form class="screener-filters" id="screener-filters"><label>名称或代码 <input name="query" value="${escapeHTML(rankingQuery)}" placeholder="如 600519"></label>
-      <label>交易所 <select name="exchange"><option value="">全部</option><option value="SH" ${rankingExchange === 'SH' ? 'selected' : ''}>上交所</option><option value="SZ" ${rankingExchange === 'SZ' ? 'selected' : ''}>深交所</option></select></label>
+      <label>交易所 <select name="exchange"><option value="">全部</option><option value="SH" ${rankingExchange === 'SH' ? 'selected' : ''}>上交所</option><option value="SZ" ${rankingExchange === 'SZ' ? 'selected' : ''}>深交所</option><option value="BJ" ${rankingExchange === 'BJ' ? 'selected' : ''}>北交所</option></select></label>
       <label>市盈率上限 <input name="maxPE" type="number" min="0.01" step="0.01" value="${escapeHTML(rankingMaxPE)}" placeholder="不限"></label>
       <button type="submit">应用筛选</button><button type="button" data-reset-screener>清除</button></form>
     <div class="ranking-modes" role="group" aria-label="榜单类型">${Object.entries(RANKING_MODES).map(([key, label]) => `<button type="button" data-rank="${key}" aria-pressed="${key === rankingMode}">${label}</button>`).join('')}</div>
@@ -280,18 +378,18 @@ function rankingPanel(sector, sectors) {
 
 function industryPanel(selected, sectors) {
   const rows = [...sectors].sort((a, b) => b[sectorSort] - a[sectorSort]);
-  return `<div class="industry-toolbar"><h2 class="section-title">行业表现 <small>${sectors.length} 个模拟行业</small></h2>
+  return `<div class="industry-toolbar"><h2 class="section-title">行业表现 <small>${sectors.length} 个行业</small></h2>
     <label>排序 <select id="industry-sort">${Object.entries(SECTOR_SORTS).map(([key, label]) => `<option value="${key}" ${key === sectorSort ? 'selected' : ''}>${label}</option>`).join('')}</select></label></div>
-    <div class="industry-tiles" role="group" aria-label="选择行业">${[...sectors].sort((a, b) => b.change_percent - a.change_percent).map(sector => `<button type="button" class="industry-tile ${tone(sector.change_percent)}" data-industry="${escapeHTML(sector.id)}" aria-expanded="${selected?.id === sector.id}" aria-controls="industry-${escapeHTML(sector.id)}"><span>${escapeHTML(sector.name)}</span><strong>${signed(sector.change_percent, '%')}</strong><small>${sector.stocks.length} 只样本</small></button>`).join('')}</div>
+    <div class="industry-tiles" role="group" aria-label="选择行业">${[...sectors].sort((a, b) => b.change_percent - a.change_percent).map(sector => `<button type="button" class="industry-tile ${tone(sector.change_percent)}" data-industry="${escapeHTML(sector.id)}" aria-expanded="${selected?.id === sector.id}" aria-controls="industry-${escapeHTML(sector.id)}"><span>${escapeHTML(sector.name)}</span><strong>${signed(sector.change_percent, '%')}</strong><small>${sector.stocks.length} 只活跃股票</small></button>`).join('')}</div>
     <div class="table-scroll"><table class="quote-table industry-table"><thead><tr><th scope="col">行业</th>${Object.values(MARKET_PERIODS).map(label => `<th scope="col">${label}</th>`).join('')}<th scope="col">上涨占比</th><th scope="col">估算成交额</th><th scope="col">领涨股</th></tr></thead>
     <tbody>${rows.map(sector => {
       const open = selected?.id === sector.id;
       return `<tr class="${open ? 'industry-selected' : ''}"><td><button type="button" class="stock-link industry-button" data-industry="${escapeHTML(sector.id)}" aria-expanded="${open}" aria-controls="industry-${escapeHTML(sector.id)}"><span aria-hidden="true">${open ? '▾' : '▸'}</span> ${escapeHTML(sector.name)}</button></td>
         ${Object.keys(MARKET_PERIODS).map(key => `<td class="${tone(sector[key])}">${sector[key] == null ? '—' : signed(sector[key], '%')}</td>`).join('')}<td>${format(sector.advance_ratio, 1)}%</td><td>${inBillions(sector.estimated_turnover)}</td><td>${stockLink(sector.leader)}</td></tr>
         <tr id="industry-${escapeHTML(sector.id)}" ${open ? '' : 'hidden'}><td colspan="9" class="industry-detail">
-        ${open ? `<div class="industry-toolbar"><h3>${escapeHTML(sector.name)} · ${sector.stocks.length} 只样本</h3><a class="inline-link" href="#market-ranking" data-section="market-ranking">查看行业榜单 ↑</a></div>${quoteTable([...sector.stocks].sort((a, b) => b.change_percent - a.change_percent))}` : ''}</td></tr>`;
+        ${open ? `<div class="industry-toolbar"><h3>${escapeHTML(sector.name)} · ${sector.stocks.length} 只活跃股票</h3><a class="inline-link" href="#market-ranking" data-section="market-ranking">查看行业榜单 ↑</a></div>${quoteTable([...sector.stocks].sort((a, b) => b.change_percent - a.change_percent))}` : ''}</td></tr>`;
     }).join('')}</tbody></table></div>
-    <p class="research-copy">行业涨跌幅为样本等权平均。估算成交额按模拟最新价 × 成交量计算。</p>`;
+    <p class="research-copy">行业涨跌幅为当前行情覆盖股票的等权平均；区间收益暂不提供。</p>`;
 }
 
 function updateMarketResearch({ ranking = true, industries = true, heatmap = true } = {}) {
@@ -317,30 +415,134 @@ function stockResearch(stock) {
   const averages = Object.entries(stock.moving_averages ?? {}).map(([period, value]) =>
     `<div><dt>${period} 日均线</dt><dd>${format(value)} 元</dd></div>`);
   return `<section class="panel research-panel" id="stock-performance">
-    <h2 class="section-title">区间表现 <small>模拟日线</small></h2>
+    <h2 class="section-title">区间表现 <small>东方财富历史日线</small></h2>
     <dl class="performance-grid">${metrics.join('')}</dl>
     <dl class="performance-grid averages-grid">${averages.join('')}</dl>
     <p class="research-copy">区间涨跌以对应交易日前的收盘价为基准。均线为最近相应交易日的收盘价均值。</p>
   </section>`;
 }
 
-function disclosurePanel(stock) {
-  const report = SAMPLE_REPORTS.find(item => item.code === stock.code);
+function disclosurePanel(code = '') {
   return `<section class="panel research-panel" id="stock-disclosures">
-    <h2 class="section-title">公告与披露</h2>
-    ${report ? `<div class="report-line"><span>2025 年年度报告 <small>${report.date} · 巨潮资讯网</small></span><a class="inline-link" href="${report.url}" target="_blank" rel="noopener">查看原文 ↗</a></div>` : ''}
-    <p class="research-copy">可在巨潮资讯网用 ${escapeHTML(stock.code)} 查询定期报告、分红和其他公司公告。</p>
-    <a class="disclosure-link inline-link" href="${DISCLOSURE_SEARCH}" target="_blank" rel="noopener">巨潮资讯网 · 公告查询 ↗</a>
+    <h2 class="section-title">场外信息</h2>
+    <form class="intel-query" id="intel-query-form" role="search" aria-label="抓取场外信息">
+      <label for="intel-query">股票代码或关键词</label>
+      <input id="intel-query" value="${escapeHTML(code)}" maxlength="80" placeholder="例如 600519" required>
+      <button type="submit" class="primary-button" data-intel-fetch>立即抓取</button>
+      <button type="button" data-intel-search>查已存资讯</button>
+    </form>
+    <div class="intel-actions">
+      <select id="intel-source" aria-label="信息来源"><option value="all">全部</option><option value="news">新闻</option><option value="announcement">公告</option><option value="discussion">讨论帖</option><option value="hotspot">全网热点</option></select>
+      <div class="ranking-modes" role="group" aria-label="排序"><button type="button" data-intel-sort="time" aria-pressed="true">按时间</button><button type="button" data-intel-sort="hot" aria-pressed="false">按热度</button></div>
+      <div class="ranking-modes intel-view" role="group" aria-label="文本对比">
+        <button type="button" data-intel-view="clean" aria-pressed="true" aria-controls="intel-list">清洗后文本</button>
+        <button type="button" data-intel-view="raw" aria-pressed="false" aria-controls="intel-list">原始未清洗文本</button>
+      </div>
+    </div>
+    <div id="intel-fetch-status" class="research-copy" role="status"></div>
+    <div id="intel-status" class="research-copy" role="status">${code ? '正在读取已保存的信息…' : ''}</div><div id="intel-list" class="intel-list" data-view="clean"></div>
   </section>`;
 }
 
+const intelCard = document.createElement('template');
+intelCard.innerHTML = `<article class="intel-item">
+  <div class="intel-meta"><span data-source></span><time></time><span data-body-kind></span><span data-engagement hidden></span></div>
+  <h3><a target="_blank" rel="noopener noreferrer"></a></h3>
+  <p data-excerpt></p>
+  <details><summary>查看完整清洗文本</summary><pre data-clean></pre></details>
+  <pre data-raw aria-label="原始未清洗文本"></pre>
+</article>`;
+
+function renderIntelItem(item) {
+  const card = intelCard.content.cloneNode(true);
+  const sourceNames = { eastmoney_announcement: '东方财富公告', cninfo_announcement: '巨潮资讯公告', eastmoney_news: '东方财富新闻',
+    eastmoney_guba: '东方财富股吧', xueqiu_discussion: '雪球讨论', taoguba_discussion: '淘股吧讨论', tavily_news: '全网热点 · Tavily' };
+  const textKinds = { body: '正文', summary: '来源摘要', title: '标题', unknown: '历史记录' };
+  card.querySelector('[data-source]').textContent = sourceNames[item.source] || '场外资讯';
+  card.querySelector('time').textContent = item.published_at || '时间未知';
+  if (item.published_at && ['tavily_news', 'xueqiu_discussion', 'taoguba_discussion'].includes(item.source)) {
+    card.querySelector('time').title = '搜索索引估计的发布时间或更新时间';
+  }
+  card.querySelector('[data-body-kind]').textContent = textKinds[item.body_kind] || '';
+  const engagement = [item.views == null ? '' : `${item.views} 阅读`, item.comments == null ? '' : `${item.comments} 评论`].filter(Boolean);
+  const counts = card.querySelector('[data-engagement]');
+  counts.hidden = !engagement.length;
+  counts.textContent = engagement.join(' · ');
+  const link = card.querySelector('a');
+  link.textContent = item.title;
+  try {
+    const url = new URL(item.url);
+    if (url.protocol === 'https:' || url.protocol === 'http:') {
+      link.href = url.href;
+      link.textContent += ' ↗';
+    }
+  } catch { /* No source link available. */ }
+  const content = item.clean_content || '';
+  card.querySelector('[data-excerpt]').textContent = content.length > 300 ? content.slice(0, 300) + '…' : content;
+  card.querySelector('[data-raw]').textContent = item.raw_content || '';
+  card.querySelector('[data-clean]').textContent = content;
+  return card;
+}
+
+async function loadIntel(query = document.querySelector('#intel-query')?.value || '', source = document.querySelector('#intel-source')?.value || 'all', sort = 'time') {
+  const list = document.querySelector('#intel-list'), status = document.querySelector('#intel-status');
+  if (!list || !query.trim()) return;
+  const requestId = ++intelRequestId;
+  list.dataset.sort = sort;
+  document.querySelectorAll('[data-intel-sort]').forEach(button => button.setAttribute('aria-pressed', button.dataset.intelSort === sort));
+  status.textContent = '正在读取…';
+  try {
+    const data = await getJSON(`/intel?query=${encodeURIComponent(query.trim())}&source=${source}&sort=${sort}`, { force: true });
+    if (!list.isConnected || requestId !== intelRequestId) return;
+    const seen = new Set();
+    const items = data.items.filter(item => {
+      // Older API versions may return the same article under several titles.
+      if (!item.url || ['https://www.cninfo.com.cn/', 'https://data.eastmoney.com/notices/'].includes(item.url)) return true;
+      if (seen.has(item.url)) return false;
+      seen.add(item.url);
+      return true;
+    });
+    status.textContent = `${items.length} 条已存信息`;
+    list.replaceChildren(...items.map(renderIntelItem));
+    if (!items.length) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-copy';
+      empty.textContent = '暂无已存信息。可输入股票代码或关键词后点击「立即抓取」。';
+      list.append(empty);
+    }
+  } catch (error) {
+    if (list.isConnected && requestId === intelRequestId) status.textContent = `读取失败：${error.message}`;
+  }
+}
+
+async function fetchIntel(button) {
+  const input = document.querySelector('#intel-query');
+  const value = (input?.value || '').trim();
+  const status = document.querySelector('#intel-fetch-status');
+  if (!value || !status || button.disabled) return;
+  button.disabled = true;
+  status.textContent = '正在抓取场外信息…';
+  try {
+    const response = await fetch(`${API}/intel/fetch`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query: value }) });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result?.error?.message || result?.detail?.message || '抓取失败');
+    const discarded = result.discarded ? `，过滤无效 ${result.discarded} 条` : '';
+    const searchStatus = result.web_search === 'disabled' ? ' · 全网热点和站外讨论搜索尚未配置' : '';
+    status.textContent = `${result.stock_code || result.query} · 抓回 ${result.fetched} 条，新增 ${result.inserted} 条，去重跳过 ${result.skipped} 条${discarded}${searchStatus}${result.errors?.length ? ` · ${result.errors.join('；')}` : ''}`;
+    if (status.isConnected && input.value.trim() === value) {
+      await loadIntel(result.stock_code || value, undefined, document.querySelector('#intel-list')?.dataset.sort);
+    }
+  } catch (error) { status.textContent = `抓取失败：${error.message}`; }
+  finally { button.disabled = false; }
+}
+
 function marketBriefPanel(sectors, stocks) {
-  const leaders = [...sectors].sort((a, b) => b.return_20d - a.return_20d);
-  const maxMove = Math.max(1, ...leaders.map(sector => Math.abs(sector.return_20d)));
+  const leaders = [...sectors].sort((a, b) => b.change_percent - a.change_percent).slice(0, 4);
+  const maxMove = Math.max(1, ...leaders.map(sector => Math.abs(sector.change_percent)));
   const active = [...stocks].sort((a, b) => b.estimated_turnover - a.estimated_turnover).slice(0, 4);
   return `<aside class="panel market-brief" aria-label="盘面速读">
-    <section class="brief-sectors"><div class="market-section-head"><h2 class="section-title">行业表现 <small>近 20 日</small></h2><a class="inline-link" href="#market-industries" data-section="market-industries">全部行业</a></div>
-      <div class="brief-sector-list">${leaders.map(sector => `<button type="button" data-heat-industry="${escapeHTML(sector.id)}"><span>${escapeHTML(sector.name)}</span><strong class="${tone(sector.return_20d)}">${signed(sector.return_20d, '%')}</strong><span class="sector-bar" aria-hidden="true"><i class="${tone(sector.return_20d)}" style="--sector-move:${Math.abs(sector.return_20d) / maxMove * 50}%"></i></span></button>`).join('')}</div>
+    <section class="brief-sectors"><div class="market-section-head"><h2 class="section-title">行业表现 <small>当日</small></h2><a class="inline-link" href="#market-industries" data-section="market-industries">全部行业</a></div>
+      <div class="brief-sector-list">${leaders.map(sector => `<button type="button" data-heat-industry="${escapeHTML(sector.id)}"><span>${escapeHTML(sector.name)}</span><strong class="${tone(sector.change_percent)}">${signed(sector.change_percent, '%')}</strong><span class="sector-bar" aria-hidden="true"><i class="${tone(sector.change_percent)}" style="--sector-move:${Math.abs(sector.change_percent) / maxMove * 50}%"></i></span></button>`).join('')}</div>
     </section>
     <section class="brief-active"><div class="market-section-head"><h2 class="section-title">活跃股票</h2><button type="button" class="stock-link inline-link" data-open-rank="turnover">查看榜单</button></div>
       <div class="brief-active-row brief-active-label" aria-hidden="true"><span>股票</span><span>现价</span><span>涨跌</span></div>
@@ -350,11 +552,7 @@ function marketBriefPanel(sectors, stocks) {
 }
 
 function marketReportsPanel() {
-  return `<section class="panel market-section" id="market-reports"><h2 class="section-title">公司披露 <small>定期报告选读</small></h2>
-    <div class="report-list">${SAMPLE_REPORTS.map(report => `<article class="report-line">
-      <div>${stockLink(report)}<div>2025 年年度报告</div><small>${report.date} · 巨潮资讯网</small></div>
-      <a class="inline-link" href="${report.url}" target="_blank" rel="noopener">查看原文 ↗</a></article>`).join('')}</div>
-    <a class="inline-link disclosure-link" href="${DISCLOSURE_SEARCH}" target="_blank" rel="noopener">查询更多公告 ↗</a></section>`;
+  return '';
 }
 
 function miniTrend(values = []) {
@@ -365,28 +563,21 @@ function miniTrend(values = []) {
 }
 
 function trendSymbols(stocks) {
-  const rows = [...stocks].sort((a, b) => Math.abs(b.return_20d) - Math.abs(a.return_20d)).slice(0, 6);
-  return `<section class="market-section" id="trend-symbols"><div class="industry-toolbar"><div><h2 class="section-title">趋势标的</h2><p class="data-caption">按近 20 个交易日涨跌幅的绝对值排列 · 模拟行情</p></div>
-    <button class="stock-link inline-link" type="button" data-open-rank="performance">查看近 20 日涨幅榜 →</button></div>
+  const rows = [...stocks].sort((a, b) => b.estimated_turnover - a.estimated_turnover).slice(0, 6);
+  return `<section class="market-section" id="trend-symbols"><div class="industry-toolbar"><div><h2 class="section-title">成交活跃标的</h2><p class="data-caption">按实时成交额排列</p></div>
+    <button class="stock-link inline-link" type="button" data-open-rank="turnover">查看成交额榜 →</button></div>
     <div class="trend-deck">${rows.map(stock => {
       const code = escapeHTML(stock.code);
       return `<a class="panel trend-card" href="/stock/${code}" data-nav="/stock/${code}">
         <div class="trend-card-symbol">${stockLogo(stock)}<span><strong>${escapeHTML(stock.name)}</strong><span class="ticker">${code}.${escapeHTML(stock.exchange)}</span></span></div>
-        <div class="trend-card-quote"><strong>${format(stock.price)}</strong><span class="${tone(stock.return_20d)}">${signed(stock.return_20d, '%')}</span></div>
-        <div class="trend-card-chart ${tone(stock.return_20d)}">${miniTrend(stock.trend)}</div></a>`;
+        <div class="trend-card-quote"><strong>${format(stock.price)}</strong><span class="${tone(stock.change_percent)}">${signed(stock.change_percent, '%')}</span></div>
+        <div class="trend-card-chart ${tone(stock.change_percent)}">${miniTrend(stock.trend)}</div></a>`;
     }).join('')}</div></section>`;
 }
 
 function collectionsPanel() {
   return `<section class="panel" id="market-collections"><h2 class="section-title">股票专题</h2>
     <div class="collection-grid">${Object.entries(RANKING_MODES).map(([mode, label]) => `<button type="button" data-open-rank="${mode}"><span>${label}</span><span aria-hidden="true">↗</span></button>`).join('')}</div></section>`;
-}
-
-function calendarPanel(events = []) {
-  if (!events.length) return '';
-  return `<section class="panel" id="market-calendar"><h2 class="section-title">财报与公司日历 <small>模拟事件</small></h2>
-    <ul class="market-calendar">${events.map(item => `<li><time datetime="${escapeHTML(item.date)}">${escapeHTML(item.date)}</time>${stockLink(item)}<span>${escapeHTML(item.event)}</span></li>`).join('')}</ul>
-    <p class="data-caption">相对模拟行情快照的演示日程。</p></section>`;
 }
 
 function breadthTimeline() {
@@ -404,27 +595,35 @@ function breadthTimeline() {
 }
 
 function ideasPanel() {
-  const modes = { popular: '热门', recent: '最新', replay: '图表回放' };
-  const ideas = (marketEditorial.ideas ?? []).filter(item => (!ideaCode || item.code === ideaCode) &&
-    (ideasMode !== 'replay' || item.topic === '走势回看'));
-  ideas.sort(ideasMode === 'popular'
-    ? (a, b) => (b.likes + b.comments) - (a.likes + a.comments)
+  const modes = { popular: '热门', recent: '最新' };
+  const ideas = (marketEditorial.ideas ?? []).filter(item => !ideaCode || item.code === ideaCode);
+  const isSnapshot = Boolean(marketEditorial.community_snapshot_at);
+  ideas.sort(ideasMode === 'popular' && !isSnapshot
+    ? (a, b) => (b.views + b.comments * 5) - (a.views + a.comments * 5)
     : (a, b) => b.date.localeCompare(a.date));
   const filterStock = marketStocks.get(ideaCode);
-  return `<div class="industry-toolbar"><div><h2 class="section-title">社区观点 <small>模拟内容</small></h2>
+  const source = isSnapshot ? `东方财富股吧 · 公开帖子快照（${marketEditorial.community_snapshot_at}）`
+    : marketEditorial.community_cached ? '东方财富股吧 · 上次成功抓取' : '东方财富股吧 · 按阅读与评论热度排序';
+  return `<div class="industry-toolbar"><div><h2 class="section-title">社区讨论 <small>${escapeHTML(source)}</small></h2>
     ${filterStock ? `<p class="data-caption">筛选：${escapeHTML(filterStock.name)} <button type="button" class="stock-link inline-link" data-idea-code="">显示全部</button></p>` : ''}</div>
-    <div class="ideas-actions"><div class="ranking-modes" role="group" aria-label="观点排序与类型">${Object.entries(modes).map(([mode, label]) =>
-      `<button type="button" data-ideas-mode="${mode}" aria-pressed="${mode === ideasMode}">${label}</button>`).join('')}</div>
+    <div class="ideas-actions">${isSnapshot ? '' : `<div class="ranking-modes" role="group" aria-label="观点排序与类型">${Object.entries(modes).map(([mode, label]) =>
+      `<button type="button" data-ideas-mode="${mode}" aria-pressed="${mode === ideasMode}">${label}</button>`).join('')}</div>`}
     ${ideas.length > 1 ? '<div class="idea-navigation"><button type="button" data-ideas-step="-1" aria-label="向前浏览观点" aria-controls="ideas-strip" disabled>←</button><button type="button" data-ideas-step="1" aria-label="向后浏览观点" aria-controls="ideas-strip">→</button></div>' : ''}</div></div>
     <div class="idea-grid" id="ideas-strip" aria-label="观点列表">${ideas.map(item => {
       const stock = marketStocks.get(item.code);
       return `<article class="panel idea-card">
         <div class="idea-chart ${tone(stock?.return_20d)}">${stock ? `<span class="idea-chart-symbol">${stockLogo(stock)}${escapeHTML(stock.name)}</span>` : ''}${miniTrend(stock?.trend)}</div>
         <div class="idea-copy"><div class="data-caption">${escapeHTML(item.topic)} · ${escapeHTML(item.date)}</div>
-        <h3><button type="button" class="stock-link" data-article="ideas:${escapeHTML(item.id)}">${escapeHTML(item.title)}</button></h3>
-        <p>${escapeHTML(item.summary)}</p><footer><span>${escapeHTML(item.author)}</span><span>${item.likes} 赞 · ${item.comments} 条评论</span></footer></div>
+        <h3><a class="stock-link" href="${escapeHTML(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(item.title)} ↗</a></h3>
+        <p>${escapeHTML(item.summary)}</p><footer><span>${escapeHTML(item.author)}</span>${isSnapshot ? '' : `<span>${format(item.views, 0)} 阅读 · ${format(item.comments, 0)} 评论</span>`}</footer></div>
       </article>`;
-    }).join('')}</div>${ideas.length ? '' : '<p class="empty-copy">当前筛选暂无观点。</p>'}`;
+    }).join('')}</div>${ideas.length ? '' : `<p class="empty-copy">${communityEmptyMessage()}</p>`}`;
+}
+
+function communityEmptyMessage() {
+  if (marketEditorial.community_errors?.length) return '东方财富股吧暂未返回可用帖子，系统会自动重试。';
+  if (marketEditorial.community_updated_at) return '本轮未获取到股吧帖子，系统会自动重试。';
+  return '正在读取股吧帖子…';
 }
 
 function updateIdeasNavigation() {
@@ -437,82 +636,139 @@ function updateIdeasNavigation() {
 }
 
 function communityPanel() {
-  const items = [...(marketEditorial.community ?? [])].sort((a, b) => b.threads - a.threads);
-  return `<section class="panel" id="community-trends"><h2 class="section-title">社区趋势 <small>模拟讨论热度</small></h2>
-    <div class="community-list"><div class="community-row community-label" aria-hidden="true"><span>讨论标的</span><span>讨论数</span><span>变化</span><span>观点</span></div>${items.map(item => {
+  const items = marketEditorial.community ?? [];
+  return `<section class="panel" id="community-trends"><h2 class="section-title">社区热度 <small>股吧帖子阅读与评论</small></h2>
+    <div class="community-list"><div class="community-row community-label" aria-hidden="true"><span>讨论标的</span><span>抓取帖子</span><span>阅读 / 评论</span><span>讨论区</span></div>${items.map(item => {
       const stock = marketStocks.get(item.code);
-      if (!stock) return '';
-      return `<div class="community-row">${stockLabel(stock)}<span>${item.threads} 条讨论</span>
-        <span class="${tone(item.change)}" title="较上期讨论数变化">${item.change > 0 ? '+' : ''}${format(item.change, 0)}</span>
-        <button type="button" class="table-action" data-idea-code="${escapeHTML(item.code)}">相关观点</button></div>`;
-    }).join('')}</div><p class="data-caption">变化值为模拟讨论数较上期的增减。</p></section>`;
+      return `<div class="community-row"><a class="stock-link symbol-link" href="/stock/${escapeHTML(item.code)}" data-nav="/stock/${escapeHTML(item.code)}"><span>${escapeHTML(stock?.name || item.code)}</span><span class="ticker">${escapeHTML(item.code)}</span></a><span>${item.posts} 条</span>
+        <span>${format(item.views, 0)} 阅读 · ${format(item.comments, 0)} 评论</span>
+        <a class="table-action" href="${escapeHTML(item.url)}" target="_blank" rel="noopener noreferrer">进入股吧 ↗</a></div>`;
+    }).join('') || `<p class="data-caption">${communityEmptyMessage()}</p>`}</div><p class="data-caption">${marketEditorial.community_updated_at ? `最近成功获取 ${escapeHTML(marketEditorial.community_updated_at)} · ` : ''}按阅读量与评论量聚合，热度分 = 阅读 + 评论 × 5。</p></section>`;
+}
+
+function newsItems(items, emptyText) {
+  const text = value => escapeHTML(String(value ?? '').replace(/<\/?em>/gi, ''));
+  return items.map(item => `<li>
+    <time><span>${escapeHTML(item.date)}</span><span>${escapeHTML(item.time)}</span></time>
+    <div><span class="data-caption">${escapeHTML(item.topic)}</span><h3><a class="stock-link" href="${escapeHTML(item.url || '#')}" target="_blank" rel="noopener noreferrer">${text(item.title)}</a></h3>
+    <p>${text(item.summary)}</p></div></li>`).join('') || `<li class="news-empty">${emptyText}</li>`;
 }
 
 function newsPanel() {
-  return `<section class="panel" id="market-news"><h2 class="section-title">市场资讯 <small>模拟资讯</small></h2>
-    <ol class="news-list">${(marketEditorial.news ?? []).map(item => `<li>
-      <time datetime="${escapeHTML(item.date)}T${escapeHTML(item.time)}+08:00">${escapeHTML(item.time)}</time>
-      <div><span class="data-caption">${escapeHTML(item.topic)}</span><h3><button type="button" class="stock-link" data-article="news:${escapeHTML(item.id)}">${escapeHTML(item.title)}</button></h3>
-      <p>${escapeHTML(item.summary)}</p></div></li>`).join('')}</ol></section>`;
+  return `<section class="panel" id="market-news"><h2 class="section-title">市场资讯 <small>多源资讯 · 搜索 API 实时热点</small></h2>
+    <ol class="news-list">${newsItems(marketEditorial.news ?? [], '暂无实时资讯')}</ol></section>`;
 }
 
-function ipoPanel() {
-  return `<section class="panel" id="market-ipo"><h2 class="section-title">IPO 日历 <small>虚构公司与日期</small></h2>
-    <div class="table-scroll ipo-table"><table class="quote-table"><thead><tr><th scope="col">公司</th><th scope="col">交易所</th><th scope="col">日期</th><th scope="col">阶段</th></tr></thead>
-    <tbody>${(marketEditorial.ipo ?? []).map(item => `<tr><td>${escapeHTML(item.name)}</td><td>${escapeHTML(item.exchange)}</td><td>${escapeHTML(item.date)}</td><td>${escapeHTML(item.stage)}</td></tr>`).join('')}</tbody></table></div></section>`;
+async function loadMarketHotspots() {
+  try {
+    const data = await getJSON('/intel/hotspots?limit=18', { force: true });
+    if (route().page !== 'market' || !document.querySelector('#market-news .news-list')) return;
+    const hotspots = data.items.map(item => {
+      const [date = '', time = ''] = String(item.published_at || '').split(' ');
+      return { ...item, date, time, topic: '搜索热点 · 东方财富', summary: item.raw_content || item.title };
+    });
+    const seen = new Set(hotspots.map(item => item.url || item.title));
+    const news = [...hotspots, ...(marketEditorial.news ?? []).filter(item => !seen.has(item.url || item.title))]
+      .sort((a, b) => (b.score ?? 0) - (a.score ?? 0) || String(b.published_at ?? '').localeCompare(String(a.published_at ?? '')))
+      .slice(0, 18);
+    marketEditorial.news = news;
+    document.querySelector('#market-news .news-list').innerHTML = newsItems(news, '暂无实时热点');
+  } catch { /* The multi-source news feed already rendered by the overview remains visible. */ }
 }
 
-function openMarketArticle(key) {
-  const [category, id] = key.split(':');
-  const article = marketEditorial[category]?.find(item => item.id === id);
-  if (!article) return;
-  const stock = marketStocks.get(article.code);
-  const trend = category === 'ideas' ? (stock?.trend ?? []) : [];
-  const articleDialog = document.querySelector('#market-article');
-  articleDialog.querySelector('.article-body').innerHTML = `
-    <p class="data-caption">${category === 'ideas' ? '模拟观点' : '模拟资讯'} · ${escapeHTML(article.topic)} · ${escapeHTML(article.date)}${article.author ? ` · ${escapeHTML(article.author)}` : ''}</p>
-    <h2 id="article-title">${escapeHTML(article.title)}</h2><p>${escapeHTML(article.body)}</p>
-    ${trend.length > 1 ? `<div class="article-chart">${miniTrend(trend)}</div><label class="article-replay">图表回看 <input type="range" min="2" max="${trend.length}" value="${trend.length}" data-article-replay="${article.code}"></label><div class="article-controls"><button type="button" data-replay-play>播放</button><p class="data-caption article-price">最新收盘 ${format(trend.at(-1))} 元</p></div>` : ''}
-    ${stock ? stockLink(stock) : ''}`;
-  if (!articleDialog.open) articleDialog.showModal();
+async function loadCommunity(attempt = 0) {
+  clearTimeout(communityTimer);
+  if (route().page !== 'market') return;
+  if (!marketEditorial.ideas?.length) loadCommunitySnapshot();
+  try {
+    const data = await getJSON('/community', { force: true });
+    if (route().page !== 'market') return;
+    if (data.ideas?.length) {
+      marketEditorial.ideas = data.ideas;
+      marketEditorial.community = data.community ?? [];
+      marketEditorial.community_snapshot_at = '';
+      marketEditorial.community_cached = data.cached ?? false;
+    }
+    marketEditorial.community_errors = data.errors ?? [];
+    marketEditorial.community_updated_at = data.updated_at ?? '';
+    const ideas = document.querySelector('#ideas');
+    if (ideas) ideas.innerHTML = ideasPanel();
+    const trends = document.querySelector('#community-trends');
+    if (trends) trends.outerHTML = communityPanel();
+    updateIdeasNavigation();
+    if (!data.updated_at && !data.errors?.length && attempt < 10) {
+      communityTimer = setTimeout(() => loadCommunity(attempt + 1), 2000);
+    } else {
+      communityTimer = setTimeout(loadCommunity, 300000);
+    }
+  } catch {
+    if (route().page === 'market') {
+      communityTimer = attempt < 10
+        ? setTimeout(() => loadCommunity(attempt + 1), 2000)
+        : setTimeout(loadCommunity, 300000);
+    }
+  }
 }
 
-function stopArticleReplay() {
-  clearInterval(replayTimer);
-  replayTimer = undefined;
-  const button = document.querySelector('[data-replay-play]');
-  if (button) button.textContent = '播放';
-}
-
-function updateReplay(slider) {
-  const end = Number(slider.value);
-  const trend = marketStocks.get(slider.dataset.articleReplay)?.trend ?? [];
-  const article = slider.closest('.article-body');
-  article.querySelector('.article-chart').innerHTML = miniTrend(trend.slice(0, end));
-  article.querySelector('.article-price').textContent = `第 ${end} 个交易日收盘 ${format(trend[end - 1])} 元`;
+async function loadCommunitySnapshot() {
+  try {
+    communitySnapshot ??= fetch('/community-snapshot.json').then(response => {
+      if (!response.ok) throw new Error('股吧快照暂不可用');
+      return response.json();
+    });
+    const snapshot = await communitySnapshot;
+    if (route().page !== 'market' || marketEditorial.ideas?.length) return;
+    marketEditorial.ideas = snapshot.ideas;
+    marketEditorial.community_snapshot_at = snapshot.captured_at;
+    const ideas = document.querySelector('#ideas');
+    if (ideas) ideas.innerHTML = ideasPanel();
+    updateIdeasNavigation();
+  } catch {
+    communitySnapshot = undefined;
+  }
 }
 
 function marketFAQ() {
   return `<section class="panel market-section market-faq" id="market-faq"><h2 class="section-title">数据口径</h2>
-    <details><summary>哪些是模拟数据？</summary><p>行情、社区观点与讨论热度、资讯和日历均用于演示。公司披露中单独列出的年报链接指向真实原文。</p></details>
-    <details><summary>为什么有两种新高与新低？</summary><p>市场宽度卡统计快照当日的 52 周新高与新低。下方历史图统计每日突破此前 20 个交易日区间的样本数。</p></details>
-    <details><summary>行业涨跌如何计算？</summary><p>同一行业样本等权平均，行业热力图和行业表使用相同的周期收益。</p></details></section>`;
+    <details><summary>数据从哪里来？</summary><p>行情由东方财富公开行情接口提供，连接受限时用新浪财经报价和日线补齐；财经新闻来自东方财富。数据会受源站更新节奏和可用性影响。</p></details>
+    <details><summary>为什么部分区间指标为空？</summary><p>行情源当前提供实时成交与行业字段；缺少可验证的区间字段时页面留空，个股详情页会从日线计算对应指标。</p></details>
+    <details><summary>行业涨跌如何计算？</summary><p>按行情源提供的行业分类，对当前覆盖证券当日涨跌幅等权平均。</p></details></section>`;
 }
 
 function peerPanel(stock) {
   const peers = stock.peers ?? [];
   const rows = [stock, ...peers];
-  return `<section class="panel research-panel" id="stock-peers"><div class="industry-toolbar"><h2 class="section-title">同行对比 <small>${escapeHTML(stock.industry)} · ${rows.length} 只模拟股票</small></h2></div>
+  return `<section class="panel research-panel" id="stock-peers"><div class="industry-toolbar"><h2 class="section-title">同行对比 <small>${escapeHTML(stock.industry)} · 东方财富行业分类</small></h2></div>
     <div class="table-scroll"><table class="quote-table"><thead><tr><th scope="col">名称 / 代码</th><th scope="col">最新价（元）</th><th scope="col">近 20 交易日</th><th scope="col">总市值</th><th scope="col">市盈率 TTM</th></tr></thead>
     <tbody>${rows.map(item => `<tr class="${item.code === stock.code ? 'industry-selected' : ''}"><td>${item.code === stock.code ? `<strong>${escapeHTML(item.name)}</strong> <span class="market-stamp">当前</span><span class="ticker">${escapeHTML(item.code)}.${escapeHTML(item.exchange)}</span>` : stockLabel(item)}</td><td>${format(item.price)}</td><td class="${tone(item.return_20d)}">${item.return_20d == null ? '—' : signed(item.return_20d, '%')}</td><td>${inBillions(item.market_cap)}</td><td>${format(item.pe_ttm)}</td></tr>`).join('')}</tbody></table></div>
-    <p class="research-copy">近 20 交易日涨跌以 20 个交易日前的收盘价为基准。</p></section>`;
+    <p class="research-copy">价格与估值来自实时报价；区间涨跌以历史日线收盘价计算。</p></section>`;
+}
+
+function renderMarketPending(status) {
+  let quote = document.querySelector('#market-pending-quote');
+  if (!quote) {
+    app.innerHTML = `<div class="market-workspace market-terminal"><div class="market-content">
+      <div id="market-pending-quote"></div>${disclosurePanel()}
+      <section class="panel market-section" id="ideas">${ideasPanel()}</section>
+      <div class="market-section">${communityPanel()}</div></div></div>`;
+    quote = document.querySelector('#market-pending-quote');
+    loadCommunity();
+    if (location.hash) scrollToSection(location.hash.slice(1));
+  }
+  quote.innerHTML = status;
 }
 
 async function renderMarket() {
-  app.innerHTML = `<div class="loading-shell"><span class="spinner"></span>正在载入市场行情</div>`;
+  clearTimeout(breadthRefreshTimer);
+  renderMarketPending('<div class="loading-shell"><span class="spinner"></span>正在载入市场行情</div>');
   try {
     const data = await getJSON(`/market/overview?range=${marketRange === '1D' ? '1M' : marketRange}`);
     if (route().page !== 'market') return;
+    if (!data.breadth.total) {
+      renderMarketPending('<div class="loading-shell"><span class="spinner"></span>正在连接实时行情源…</div>');
+      pollMarketSnapshot(0);
+      return;
+    }
     marketSectors = data.sectors;
     const index = data.indices.find(item => item.id === selectedIndex) ?? data.indices[0];
     if (index) selectedIndex = index.id;
@@ -521,10 +777,11 @@ async function renderMarket() {
     marketEditorial = data.editorial ?? {};
     breadthHistory = data.breadth_history ?? [];
     const sections = [
-      ['market-summary', '盘面概览'], ['ideas', '观点'], ['community-trends', '社区趋势'],
-      ['market-hotlists', '市场异动'], ['market-ranking', '股票筛选'], ['market-news', '资讯'],
-      ['market-calendar', '日历'], ['market-heatmap', '行业热力图'], ['market-reports', '公司披露'],
+      ['market-summary', '盘面概览'], ['market-hotlists', '市场异动'], ['market-ranking', '股票筛选'], ['stock-disclosures', '场外信息'], ['market-news', '资讯'],
+      ['ideas', '社区讨论'], ['community-trends', '社区热度'],
+      ['market-heatmap', '行业热力图'], ['market-industries', '行业表现'],
     ];
+    const disclosure = document.querySelector('#stock-disclosures');
     app.innerHTML = `<div class="market-workspace market-terminal"><div class="market-content"><header class="market-masthead">
       <div class="market-masthead-top"><h1>中国 A 股</h1><div class="market-session"><span class="market-stamp">${escapeHTML(statusText(data.market_status))}</span><span>${escapeHTML(metaText(data))}</span></div></div>
       </header>
@@ -539,24 +796,67 @@ async function renderMarket() {
         ${marketBreadth(data.breadth, data.above_ma, data.new_extremes)}
         ${breadthHistory.length ? `<section class="panel" id="market-breadth-history">${breadthTimeline()}</section>` : ''}
       </div>
-      <section class="market-section" id="ideas">${ideasPanel()}</section>
-      <div class="market-section community-layout">${communityPanel()}${trendSymbols(stocks)}</div>
-      <section class="market-section" id="market-hotlists"><h2 class="section-title market-subtitle">市场异动 <small>模拟样本</small></h2><div class="hotlist-grid">${hotlistsPanel(stocks)}</div></section>
+      <div class="market-section" id="trend-symbols">${trendSymbols(stocks)}</div>
+      <section class="market-section" id="market-hotlists"><h2 class="section-title market-subtitle">市场异动 <small>实时活跃行情</small></h2><div class="hotlist-grid">${hotlistsPanel(stocks)}</div></section>
       <div class="market-section">${collectionsPanel()}</div>
       <section class="panel market-section" id="market-ranking"></section>
-      <div class="market-section market-events-grid">${newsPanel()}<div class="market-calendar-stack">${calendarPanel(data.calendar)}${ipoPanel()}</div></div>
+      ${disclosurePanel()}
+      <div class="market-section">${newsPanel()}</div>
+      <section class="panel market-section" id="ideas">${ideasPanel()}</section>
+      <div class="market-section">${communityPanel()}</div>
       <section class="panel market-section" id="market-heatmap"></section>
       <section class="panel market-section" id="market-industries"></section>
-      ${marketReportsPanel()}${marketFAQ()}${statusNote()}</div></div>`;
+      ${marketFAQ()}${statusNote()}</div></div>`;
+    if (disclosure) document.querySelector('#stock-disclosures').replaceWith(disclosure);
     updateMarketResearch();
     updateIdeasNavigation();
+    loadMarketHotspots();
+    loadCommunity();
     selectIndexSeries(index);
     drawChart();
+    scheduleIndexRefresh();
+    if (data.breadth.coverage === 'partial') scheduleBreadthRefresh();
     if (location.hash) scrollToSection(location.hash.slice(1));
     else document.querySelector('.market-sectionbar [data-section]')?.setAttribute('aria-current', 'location');
   } catch (error) {
-    if (route().page === 'market') app.innerHTML = errorMarkup(error, 'market');
+    if (route().page === 'market') renderMarketPending(errorMarkup(error, 'market'));
   }
+}
+
+function scheduleBreadthRefresh(attempt = 0) {
+  if (attempt >= 18) return;
+  breadthRefreshTimer = setTimeout(async () => {
+    if (route().page !== 'market') return;
+    try {
+      const range = marketRange === '1D' ? '1M' : marketRange;
+      const data = await getJSON(`/market/overview?range=${range}`, { force: true });
+      const panel = document.querySelector('.breadth-panel');
+      if (route().page !== 'market' || !panel) return;
+      if (data.breadth.total) panel.outerHTML = marketBreadth(data.breadth, data.above_ma, data.new_extremes);
+      if (data.breadth.coverage === 'complete') return;
+    } catch {
+      // Keep showing the previous coverage while refreshing.
+    }
+    scheduleBreadthRefresh(attempt + 1);
+  }, 10000);
+}
+
+function pollMarketSnapshot(attempt) {
+  setTimeout(async () => {
+    if (route().page !== 'market') return;
+    try {
+      const path = `/market/overview?range=${marketRange === '1D' ? '1M' : marketRange}`;
+      const data = await getJSON(path, { force: true });
+      if (data.breadth.total) { await renderMarket(); return; }
+      if (attempt >= 12) {
+        renderMarketPending(errorMarkup(new Error('实时行情源暂时无响应，请检查网络或点击重试。'), 'market'));
+        return;
+      }
+    } catch (error) {
+      if (attempt >= 12) { renderMarketPending(errorMarkup(error, 'market')); return; }
+    }
+    pollMarketSnapshot(attempt + 1);
+  }, 1500);
 }
 let selectedIndex = '000001.SH';
 
@@ -584,7 +884,8 @@ async function renderStock(code) {
       ${sectionLinks('个股栏目', [['stock-overview', '行情概览'], ['stock-performance', '区间表现'], ['stock-peers', '同行对比'], ['stock-disclosures', '公告与披露']])}
       <div class="stock-grid" id="stock-overview"><section class="panel chart-panel">${chartControls({ stock: true })}${chartMarkup({ stock: true })}</section>
       <section class="panel"><h2 class="section-title">关键指标</h2><div class="metric-list">${metrics.map(([label, value, color = '']) => `<div class="metric-row"><span>${label}</span><strong class="${color}">${value}</strong></div>`).join('')}</div></section></div>
-      ${stockResearch(stock)}${peerPanel(stock)}${disclosurePanel(stock)}`;
+      ${stockResearch(stock)}${peerPanel(stock)}${disclosurePanel(code)}`;
+    loadIntel(code);
     chartData = history.data;
     drawChart({ stock: true });
     if (location.hash) scrollToSection(location.hash.slice(1));
@@ -598,18 +899,25 @@ async function renderStock(code) {
 
 async function renderWatchlist() {
   const codes = watchCodes();
-  app.innerHTML = `<div class="loading-shell"><span class="spinner"></span>正在读取自选列表</div>`;
+  const sortOptions = [['change_percent', '涨跌幅'], ['name', '名称'], ['price', '现价']];
+  const toolbar = `<div class="watch-toolbar"><select id="watch-sort" aria-label="自选排序">${sortOptions.map(([key, label]) => `<option value="${key}" ${sortKey === key ? 'selected' : ''}>按${label}排序</option>`).join('')}</select><button class="primary-button" type="button" data-search="true">＋ 添加股票</button></div>`;
+  app.innerHTML = `${header('我的自选', `${codes.length} 只股票`, toolbar)}
+    <p id="watch-polling-status" class="research-copy" role="status"></p>
+    <div id="watch-quotes"><div class="loading-shell"><span class="spinner"></span>正在读取自选行情</div></div>`;
+  const quotes = document.querySelector('#watch-quotes');
+  updateWatchPollingStatus();
   const results = await Promise.allSettled(codes.map(code => getJSON(`/stocks/${code}`)));
-  if (route().page !== 'watchlist') return;
-  const rows = results.filter(result => result.status === 'fulfilled').map(result => result.value);
-  if (results.some(result => result.status === 'rejected')) {
-    app.innerHTML = errorMarkup(new Error('部分自选行情暂不可用，请稍后重试。'), 'watchlist');
-    return;
-  }
+  if (!quotes.isConnected) return;
+  const rows = results.map((result, index) => result.status === 'fulfilled'
+    ? result.value
+    : { code: codes[index], name: codes[index], exchange: '' });
+  const unavailable = results.some(result => result.status === 'rejected');
   const field = sortKey === 'name' ? 'name' : sortKey;
   rows.sort((a, b) => sortDirection * (field === 'name' ? a.name.localeCompare(b.name, 'zh-CN') : (a[field] ?? -Infinity) - (b[field] ?? -Infinity)));
-  const sortOptions = [['change_percent', '涨跌幅'], ['name', '名称'], ['price', '现价']];
-  app.innerHTML = `${header('我的自选', `${rows.length} 只股票 · ${rows.length ? '模拟行情' : '从搜索添加感兴趣的股票'}`, `<div class="watch-toolbar"><select id="watch-sort" aria-label="自选排序">${sortOptions.map(([key, label]) => `<option value="${key}" ${sortKey === key ? 'selected' : ''}>按${label}排序</option>`).join('')}</select><button class="primary-button" type="button" data-search="true">＋ 添加股票</button></div>`)}${rows.length ? quoteTable(rows, { manage: true }) : `<section class="panel empty-state"><strong>暂无自选股票</strong><p>搜索并添加感兴趣的股票，报价会在这里持续跟踪。</p><button class="primary-button" type="button" data-search="true">搜索股票</button></section>`}`;
+  quotes.innerHTML = rows.length ? quoteTable(rows, { manage: true }) : `<section class="panel empty-state"><strong>暂无自选股票</strong><p>搜索并添加感兴趣的股票，报价会在这里持续跟踪。</p><button class="primary-button" type="button" data-search="true">搜索股票</button></section>`;
+  if (unavailable) {
+    quotes.insertAdjacentHTML('beforeend', '<div class="notice">部分自选行情暂不可用。<button type="button" data-retry="watchlist">重试行情</button></div>');
+  }
 }
 
 async function render() {
@@ -628,7 +936,13 @@ function drawChart({ stock = false } = {}) {
   const tooltip = document.querySelector('#chart-tooltip');
   const data = chartData || [];
   if (tooltip) tooltip.hidden = true;
-  if (!data.length) { summary.textContent = '该区间暂无历史数据'; return; }
+  const emptyLabel = canvas.parentElement.querySelector('.chart-empty');
+  emptyLabel.hidden = data.length > 0;
+  if (!data.length) {
+    canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    summary.textContent = '该区间暂无行情';
+    return;
+  }
   const ctx = canvas.getContext('2d');
   const box = canvas.getBoundingClientRect();
   const scale = window.devicePixelRatio || 1;
@@ -649,7 +963,7 @@ function drawChart({ stock = false } = {}) {
   const x = i => 7 + (i + (afternoon > 0 && i >= afternoon ? gap : 0)) * (right - 14) / Math.max(1, data.length - 1 + gap);
   const y = value => priceBottom - (value - low) / (high - low) * (priceBottom - top);
   const latest = data.at(-1);
-  const rising = intraday ? latest.close >= chartReference : latest.close >= closes[0];
+  const rising = latest.close >= (intraday ? chartReference ?? closes[0] : closes[0]);
   const lineColor = stock ? (rising ? '#f05252' : '#24b47e') : '#52d5c5';
   ctx.font = '11px system-ui';
   ctx.fillStyle = '#8e8e93';
@@ -773,8 +1087,10 @@ async function refreshChart() {
       chartData = response.data;
       drawChart({ stock: true });
     } else if (target.page === 'market') {
-      const response = await getJSON(`/market/overview?range=${marketRange === '1D' ? '1M' : marketRange}`);
+      const response = await getJSON(`/market/overview?range=${marketRange === '1D' ? '1M' : marketRange}`, { force: true });
       if (requestId !== chartRequestId || route().page !== 'market') return;
+      const strip = document.querySelector('.index-strip');
+      if (strip) strip.outerHTML = indexCards(response.indices);
       const index = response.indices.find(item => item.id === selectedIndex) ?? response.indices[0];
       const title = document.querySelector('#index-chart-title');
       if (title && index) title.textContent = index.name;
@@ -785,6 +1101,15 @@ async function refreshChart() {
     if (requestId !== chartRequestId) return;
     summary.innerHTML = `${escapeHTML(error.message)} <button type="button" class="table-action" data-retry-chart="true">重试</button>`;
   }
+}
+
+function scheduleIndexRefresh(attempt = 0) {
+  if (attempt >= 8 || route().page !== 'market') return;
+  setTimeout(async () => {
+    if (route().page !== 'market') return;
+    await refreshChart();
+    if (!chartData.length) scheduleIndexRefresh(attempt + 1);
+  }, 1800);
 }
 
 function openSearch() {
@@ -844,7 +1169,7 @@ async function toggleWatch(code) {
   const codes = watchCodes();
   const exists = codes.includes(code);
   const next = exists ? codes.filter(item => item !== code) : [...codes, code];
-  const stored = saveCodes('marketlens.watch.v1', next);
+  const stored = saveCodes(WATCH_KEY, next);
   const name = document.querySelector('.stock-name')?.textContent || code;
   setToast(`${exists ? '已移除' : '已添加'}${name}${stored ? '' : ' · 仅本次会话有效'}`);
   await render();
@@ -856,8 +1181,14 @@ document.addEventListener('click', event => {
   if (!button) return;
   if (button.matches('[data-nav]')) {
     if (button.tagName === 'A' && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
-    if (button.closest('#market-article')) document.querySelector('#market-article').close();
     event.preventDefault(); navigate(button.dataset.nav); return;
+  }
+  if (button.matches('[data-intel-search]')) { loadIntel(); return; }
+  if (button.matches('[data-intel-sort]')) { loadIntel(undefined, undefined, button.dataset.intelSort); return; }
+  if (button.matches('[data-intel-view]')) {
+    document.querySelector('#intel-list').dataset.view = button.dataset.intelView;
+    button.parentElement.querySelectorAll('[data-intel-view]').forEach(control => control.setAttribute('aria-pressed', String(control === button)));
+    return;
   }
   if (button.matches('[data-section]')) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -895,20 +1226,6 @@ document.addEventListener('click', event => {
     updateIdeasNavigation();
     scrollToSection('ideas');
     document.querySelector('[data-ideas-mode="popular"]')?.focus({ preventScroll: true });
-    return;
-  }
-  if (button.matches('[data-article]')) { openMarketArticle(button.dataset.article); return; }
-  if (button.matches('[data-replay-play]')) {
-    if (replayTimer !== undefined) { stopArticleReplay(); return; }
-    const slider = document.querySelector('[data-article-replay]');
-    if (Number(slider.value) >= Number(slider.max)) slider.value = slider.min;
-    button.textContent = '暂停';
-    updateReplay(slider);
-    replayTimer = setInterval(() => {
-      slider.value = Number(slider.value) + 1;
-      updateReplay(slider);
-      if (Number(slider.value) >= Number(slider.max)) stopArticleReplay();
-    }, 250);
     return;
   }
   if (button.matches('[data-reset-screener]')) {
@@ -965,7 +1282,7 @@ document.addEventListener('click', event => {
   if (button.matches('[data-remove]')) {
     const code = button.dataset.remove;
     const stock = button.closest('tr')?.querySelector('.stock-link')?.textContent || code;
-    saveCodes('marketlens.watch.v1', watchCodes().filter(item => item !== code));
+    saveCodes(WATCH_KEY, watchCodes().filter(item => item !== code));
     setToast(`已移除${stock}`); renderWatchlist(); return;
   }
   if (button.matches('[data-index]')) {
@@ -1003,6 +1320,11 @@ document.addEventListener('click', event => {
   if (button.id === 'search-close') { dialog.close(); return; }
 });
 document.addEventListener('submit', event => {
+  if (event.target.id === 'intel-query-form') {
+    event.preventDefault();
+    fetchIntel(event.target.querySelector('[data-intel-fetch]'));
+    return;
+  }
   if (event.target.id !== 'screener-filters') return;
   event.preventDefault();
   const filters = new FormData(event.target);
@@ -1012,11 +1334,6 @@ document.addEventListener('submit', event => {
   showAllRanked = false;
   updateMarketResearch({ industries: false, heatmap: false });
   document.querySelector('#screener-filters button[type="submit"]')?.focus();
-});
-document.addEventListener('input', event => {
-  if (!event.target.matches('[data-article-replay]')) return;
-  stopArticleReplay();
-  updateReplay(event.target);
 });
 document.addEventListener('change', event => {
   if (event.target.id === 'ranking-industry') {
@@ -1029,6 +1346,7 @@ document.addEventListener('change', event => {
     document.querySelector('#industry-sort')?.focus();
   }
   if (event.target.id === 'watch-sort') { sortKey = event.target.value; renderWatchlist(); }
+  if (event.target.id === 'intel-source') loadIntel(undefined, undefined, document.querySelector('#intel-list')?.dataset.sort);
 });
 input.addEventListener('compositionstart', () => { composing = true; });
 input.addEventListener('compositionend', () => { composing = false; querySearch(); });
@@ -1045,11 +1363,16 @@ input.addEventListener('keydown', event => {
   if (event.key === 'Enter') { event.preventDefault(); chooseSearch(searchActive); }
 });
 dialog.addEventListener('close', () => { document.querySelector('#search-open').focus(); });
-document.querySelector('#market-article').addEventListener('close', stopArticleReplay);
 document.addEventListener('keydown', event => {
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') { event.preventDefault(); openSearch(); }
 });
 window.addEventListener('popstate', render);
+window.addEventListener('storage', event => {
+  if (event.key === WATCH_KEY || event.key === WATCH_CLIENT_KEY || event.key === null) {
+    syncWatchPolling();
+    if (route().page === 'watchlist') renderWatchlist();
+  }
+});
 document.addEventListener('error', event => {
   if (event.target.matches?.('.stock-logo img')) event.target.hidden = true;
 }, true);
@@ -1060,4 +1383,11 @@ window.addEventListener('resize', () => {
   updateIdeasNavigation();
   drawChart({ stock: route().page === 'stock' });
 });
+document.addEventListener('change', event => {
+});
+document.addEventListener('keydown', event => {
+  if (event.target.id === 'intel-query' && event.key === 'Enter') { event.preventDefault(); loadIntel(); }
+});
 render();
+syncWatchPolling();
+setInterval(syncWatchPolling, 30_000);

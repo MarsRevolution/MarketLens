@@ -1,4 +1,5 @@
 import os
+import threading
 
 from fastapi import FastAPI, Request
 from fastapi.encoders import jsonable_encoder
@@ -7,12 +8,24 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.providers.intel import community_refresh_loop, refresh_loop, restore_community_cache
+from app.providers.watch_polling import watch_refresh_loop
 from app.routers.api import router
 
 app = FastAPI(title="MarketLens API", version="1.0.0")
 origins = [item.strip() for item in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if item.strip()]
-app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False, allow_methods=["GET"], allow_headers=["*"])
+app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["*"])
 app.include_router(router)
+
+
+@app.on_event("startup")
+def start_intel_refresh():
+    if not getattr(app.state, "intel_refresh_started", False):
+        restore_community_cache()
+        threading.Thread(target=refresh_loop, name="market-intel-refresh", daemon=True).start()
+        threading.Thread(target=community_refresh_loop, name="market-community-refresh", daemon=True).start()
+        threading.Thread(target=watch_refresh_loop, name="watchlist-intel-refresh", daemon=True).start()
+        app.state.intel_refresh_started = True
 
 
 @app.get("/", include_in_schema=False)
