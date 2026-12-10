@@ -5,7 +5,7 @@ from typing import Annotated
 from fastapi import APIRouter, HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
-from app.providers import live
+from app.providers import live, market_bars, p2_data
 from app.providers import intel
 from app.providers import watch_polling
 
@@ -91,6 +91,60 @@ def stock_history(code: str, range: str = "1M"):
     result = live.history(code, selected_range)
     if result is None:
         raise HTTPException(status_code=404, detail={"code": "STOCK_NOT_FOUND", "message": "未找到股票"})
+    return result
+
+
+@router.get("/stocks/{code}/bars")
+def stock_bars(
+    code: str,
+    interval: str = "1d",
+    range: str = "3M",
+    trade_date: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$"),
+):
+    if not re.fullmatch(r"\d{6}", code):
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "股票代码必须为六位数字"})
+    if interval not in {"1d", "5m"}:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "interval 必须为 1d 或 5m"})
+    if interval == "1d" and (trade_date or range not in RANGES):
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "日线 range 必须为 1M、3M 或 1Y"})
+    if interval == "5m" and range != "3M":
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "分钟行情不支持 range 参数"})
+    try:
+        result = live.chart_bars(code, interval, range, trade_date)
+    except market_bars.Unavailable as error:
+        raise HTTPException(status_code=503, detail={"code": "UPSTREAM_UNAVAILABLE", "message": str(error)}) from error
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": str(error)}) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail={"code": "STOCK_NOT_FOUND", "message": "未找到股票"})
+    return result
+
+
+@router.get("/stocks/{code}/comparison")
+def stock_comparison(code: str, range: str = "3M"):
+    if not re.fullmatch(r"\d{6}", code):
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "股票代码必须为六位数字"})
+    selected_range = validate_range(range)
+    try:
+        result = market_bars.comparison(code, selected_range)
+    except market_bars.Unavailable as error:
+        raise HTTPException(status_code=503, detail={"code": "UPSTREAM_UNAVAILABLE", "message": str(error)}) from error
+    if result is None:
+        raise HTTPException(status_code=404, detail={"code": "STOCK_NOT_FOUND", "message": "未找到股票"})
+    return result
+
+
+@router.get("/stocks/{code}/money-flow")
+def stock_money_flow(code: str, range: str = "3M"):
+    if not re.fullmatch(r"\d{6}", code):
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "股票代码必须为六位数字"})
+    if not live._exchange(code):
+        raise HTTPException(status_code=404, detail={"code": "STOCK_NOT_FOUND", "message": "未找到股票"})
+    selected_range = validate_range(range)
+    try:
+        result = p2_data.money_flow(code, selected_range)
+    except p2_data.P2Unavailable as error:
+        raise HTTPException(status_code=503, detail={"code": "UPSTREAM_UNAVAILABLE", "message": str(error)}) from error
     return result
 
 

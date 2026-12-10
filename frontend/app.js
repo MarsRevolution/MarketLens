@@ -10,10 +10,23 @@ const toast = document.querySelector('#toast');
 const RANGE_LABEL = { '1M': '1 个月', '3M': '3 个月', '1Y': '1 年' };
 const CACHE_MS = 20_000;
 const cache = new Map();
-let currentRange = '1M';
+let currentRange = '3M';
 let marketRange = '1D';
 let chartMode = 'candle';
+let stockInterval = '1d';
+let showMovingAverages = true;
+let showMacd = true;
+let stockChartMeta = {};
+let stockTradeDate = '';
+let comparisonData = null;
+let comparisonCursor = -1;
+let moneyFlowData = null;
+let moneyFlowCursor = -1;
+let moneyFlowRequestId = 0;
 let chartCursor = -1;
+let chartZoom = 1;
+let chartOffset = 0;
+let chartDrag;
 let chartData = [];
 let chartReference;
 let searchData = [];
@@ -25,6 +38,8 @@ let toastTimer;
 let sortKey = 'change_percent';
 let sortDirection = -1;
 let chartRequestId = 0;
+let quoteRequestId = 0;
+let comparisonRequestId = 0;
 let sessionWatch = [];
 let sessionRecent = [];
 const WATCH_KEY = 'marketlens.watch.v1';
@@ -202,9 +217,13 @@ function route() {
 function navigate(path, options = {}) {
   if (options.replace) history.replaceState({}, '', path);
   else history.pushState({}, '', path);
-  currentRange = '1M';
+  currentRange = '3M';
   chartMode = 'candle';
+  stockInterval = '1d';
+  stockTradeDate = '';
   chartCursor = -1;
+  chartZoom = 1;
+  chartOffset = 0;
   window.scrollTo(0, 0);
   render();
 }
@@ -247,12 +266,12 @@ function indexCards(indices) {
 }
 function chartControls({ stock = false, indexName = '' } = {}) {
   const title = stock ? '历史行情' : `<span id="index-chart-title">${escapeHTML(indexName)}</span><small>真实行情</small>`;
-  const ranges = stock ? ['1M', '3M', '1Y'] : ['1D', '1M', '3M', '1Y'];
+  const ranges = stock ? (stockInterval === '1d' ? ['1M', '3M', '1Y'] : []) : ['1D', '1M', '3M', '1Y'];
   const selected = stock ? currentRange : marketRange;
-  return `<div class="chart-head"><h2 class="section-title">${title}${stock ? ` <small id="chart-range-label">${RANGE_LABEL[currentRange]}</small>` : ''}</h2><span class="spacer"></span>${stock ? `<div class="chart-modes" aria-label="图表类型"><button type="button" data-mode="candle" aria-pressed="${chartMode === 'candle'}">日 K</button><button type="button" data-mode="line" aria-pressed="${chartMode === 'line'}">折线</button></div>` : ''}<div class="range-tabs" aria-label="时间范围">${ranges.map(range => `<button type="button" data-range="${range}" aria-pressed="${range === selected}">${range === '1D' ? '分时' : range}</button>`).join('')}</div></div>`;
+  return `<div class="chart-head"><h2 class="section-title">${title}${stock ? ` <small id="chart-range-label">${stockInterval === '1d' ? RANGE_LABEL[currentRange] : '5 分钟采样'}</small>` : ''}</h2><span class="spacer"></span>${stock ? `<div class="chart-modes" aria-label="图表周期"><button type="button" data-interval="1d" aria-pressed="${stockInterval === '1d'}">日 K</button><button type="button" data-interval="5m" aria-pressed="${stockInterval === '5m' && chartMode === 'candle'}">5 分钟 K</button><button type="button" data-intraday="true" aria-pressed="${stockInterval === '5m' && chartMode === 'line'}">分时</button></div><button type="button" data-toggle="ma" aria-pressed="${showMovingAverages}">MA</button><button type="button" data-toggle="macd" aria-pressed="${showMacd}">MACD</button>` : ''}<div class="range-tabs" aria-label="时间范围">${ranges.map(range => `<button type="button" data-range="${range}" aria-pressed="${range === selected}">${range === '1D' ? '分时' : range}</button>`).join('')}</div>${stock && stockInterval === '5m' ? `<label class="chart-date-label">交易日 <select data-trade-date aria-label="选择交易日">${(stockChartMeta.available_dates || []).map(day => `<option value="${day}" ${day === stockTradeDate ? 'selected' : ''}>${day}</option>`).join('')}</select></label>` : ''}</div>`;
 }
 function chartMarkup({ stock = false } = {}) {
-  return `<div class="chart-wrap"><canvas id="price-chart" tabindex="0" aria-label="${stock ? '股票历史行情图' : '指数走势图'}，使用左右方向键浏览数据"></canvas><span class="chart-empty" aria-hidden="true" hidden>该区间暂无行情</span><div id="chart-tooltip" class="chart-tooltip" aria-hidden="true" hidden></div></div><div id="chart-summary" class="chart-summary" role="status">正在读取行情</div>`;
+  return `<div class="chart-wrap"><canvas id="price-chart" tabindex="0" aria-label="${stock ? '股票历史行情图' : '指数走势图'}，使用左右方向键浏览数据"></canvas><span class="chart-empty" aria-hidden="true" hidden>该区间暂无行情</span><div id="chart-tooltip" class="chart-tooltip" aria-hidden="true" hidden></div><div class="chart-zoom" aria-label="缩放图表"><button type="button" data-zoom="out" aria-label="缩小时间范围">−</button><button type="button" data-zoom="in" aria-label="放大时间范围">＋</button><button type="button" data-zoom="reset">重置</button></div></div><div id="chart-summary" class="chart-summary" role="status">正在读取行情</div>`;
 }
 
 function selectIndexSeries(index) {
@@ -863,7 +882,7 @@ let selectedIndex = '000001.SH';
 async function renderStock(code) {
   app.innerHTML = `<div class="loading-shell"><span class="spinner"></span>正在载入股票行情</div>`;
   try {
-    const [stock, history] = await Promise.all([getJSON(`/stocks/${code}`), getJSON(`/stocks/${code}/history?range=${currentRange}`)]);
+    const stock = await getJSON(`/stocks/${code}`);
     if (route().page !== 'stock' || route().code !== code) return;
     saveCodes('marketlens.recent.v1', [code, ...recentCodes().filter(item => item !== code)].slice(0, 5));
     const watched = isWatched(code);
@@ -879,15 +898,18 @@ async function renderStock(code) {
       ['市盈率 TTM', format(stock.pe_ttm)],
     ];
     app.innerHTML = `<div class="stock-header">${stockLogo(stock)}<div><h1 class="stock-name">${escapeHTML(stock.name)}</h1><div class="stock-code">${escapeHTML(stock.code)}.${escapeHTML(stock.exchange)} · ${escapeHTML(stock.industry)}</div></div><button class="watch-button" type="button" data-watch="${escapeHTML(code)}" aria-pressed="${watched}">${watched ? '★ 已自选' : '＋ 加自选'}</button></div>
-      <div class="stock-quote"><span class="stock-price">${format(stock.price)}</span><span class="quote-asof">CNY</span><strong class="stock-change ${tone(stock.change)}">${signed(stock.change)} (${signed(stock.change_percent, '%')})</strong></div>
-      <div class="quote-asof">${escapeHTML(metaText(stock))}</div>
-      ${sectionLinks('个股栏目', [['stock-overview', '行情概览'], ['stock-performance', '区间表现'], ['stock-peers', '同行对比'], ['stock-disclosures', '公告与披露']])}
-      <div class="stock-grid" id="stock-overview"><section class="panel chart-panel">${chartControls({ stock: true })}${chartMarkup({ stock: true })}</section>
+      <div id="stock-current-quote"><div class="stock-quote"><span class="stock-price">${format(stock.price)}</span><span class="quote-asof">CNY</span><strong class="stock-change ${tone(stock.change)}">${signed(stock.change)} (${signed(stock.change_percent, '%')})</strong></div>
+      <div class="quote-asof">${escapeHTML(metaText(stock))}</div></div>
+      ${sectionLinks('个股栏目', [['stock-overview', '行情概览'], ['stock-comparison', '区间表现'], ['stock-money-flow', '资金流向'], ['stock-peers', '同行对比'], ['stock-disclosures', '公告与披露']])}
+      <div class="stock-grid" id="stock-overview"><section class="panel chart-panel"><div id="stock-chart-controls">${chartControls({ stock: true })}</div>${chartMarkup({ stock: true })}</section>
       <section class="panel"><h2 class="section-title">关键指标</h2><div class="metric-list">${metrics.map(([label, value, color = '']) => `<div class="metric-row"><span>${label}</span><strong class="${color}">${value}</strong></div>`).join('')}</div></section></div>
+      <section class="panel comparison-panel" id="stock-comparison"><div class="comparison-head"><h2 class="section-title">区间表现 · 对比沪深300</h2><div class="range-tabs" aria-label="对比区间">${['1M', '3M', '1Y'].map(range => `<button type="button" data-comparison-range="${range}" aria-pressed="${range === currentRange}">${range}</button>`).join('')}</div></div><canvas id="comparison-chart" tabindex="0" aria-label="个股和沪深300的区间收益对比图，使用左右方向键查看数据"></canvas><div id="comparison-summary" class="chart-summary" role="status">正在读取共同交易日</div><p class="research-copy">蓝线为个股，金线为沪深300；以共同首个交易日为 0%，按未复权收盘价计算。成交量图中的金点表示达到可配置的前 20 日均量阈值，悬停或键盘浏览可查看基准和倍率。</p></section>
+      <section class="panel money-flow-panel" id="stock-money-flow"><div class="comparison-head"><h2 class="section-title">主力资金净流入</h2><div class="range-tabs" aria-label="资金流向区间">${['1M', '3M', '1Y'].map(range => `<button type="button" data-flow-range="${range}" aria-pressed="${range === currentRange}">${range}</button>`).join('')}</div></div><canvas id="money-flow-chart" tabindex="0" aria-label="每日主力资金净流入柱图，使用左右方向键查看数据"></canvas><div id="money-flow-summary" class="chart-summary" role="status">正在读取资金流向</div><p class="research-copy">金额以亿元显示。主力净流入按大单与超大单买入减卖出；数据由来源统计口径计算，缺失日期留空，不视为零流入。</p></section>
       ${stockResearch(stock)}${peerPanel(stock)}${disclosurePanel(code)}`;
     loadIntel(code);
-    chartData = history.data;
-    drawChart({ stock: true });
+    loadStockChart(code);
+    loadComparison(code);
+    loadMoneyFlow(code);
     if (location.hash) scrollToSection(location.hash.slice(1));
   } catch (error) {
     if (route().page !== 'stock' || route().code !== code) return;
@@ -895,6 +917,182 @@ async function renderStock(code) {
       app.innerHTML = `${header('未找到股票', code)}<section class="panel error-state"><strong>没有找到代码为 ${escapeHTML(code)} 的股票</strong><p>请返回市场或搜索其他 A 股标的。</p><button class="primary-button" type="button" data-nav="/market">返回市场</button> <button type="button" data-search="true">搜索股票</button></section>`;
     } else app.innerHTML = errorMarkup(error, `stock:${code}`);
   }
+}
+
+async function loadStockChart(code) {
+  const requestId = ++chartRequestId;
+  const summary = document.querySelector('#chart-summary');
+  if (!summary) return;
+  summary.textContent = '正在读取历史行情';
+  chartData = [];
+  try {
+    const query = stockInterval === '1d' ? `interval=1d&range=${currentRange}` : `interval=5m${stockTradeDate ? `&trade_date=${stockTradeDate}` : ''}`;
+    const response = await getJSON(`/stocks/${code}/bars?${query}`, { force: true });
+    if (requestId !== chartRequestId || route().page !== 'stock' || route().code !== code) return;
+    stockChartMeta = response;
+    stockTradeDate = response.trade_date || '';
+    chartData = response.data || [];
+    document.querySelector('#stock-chart-controls').innerHTML = chartControls({ stock: true });
+    const incomplete = response.data_status !== 'ok' ? ` · ${response.reason || response.data_status}` : '';
+    const limitNote = stockInterval === '1d' && response.limit_status !== 'ok'
+      ? ` · 涨跌停价${response.limit_reason || response.limit_status}` : '';
+    summary.textContent = `${stockInterval === '5m' ? stockTradeDate : currentRange} · ${response.source || '行情源'} · 行情 ${response.as_of || '时间未知'} · 取数 ${response.fetched_at || '时间未知'} · ${statusText(response.market_status)} · 数据 ${response.data_status || 'unknown'}${incomplete}${limitNote}`;
+    if (!chartData.length) summary.textContent += '。该来源没有该日行情覆盖，不能据此判断停牌。';
+    drawChart({ stock: true });
+  } catch (error) {
+    if (requestId !== chartRequestId || route().page !== 'stock' || route().code !== code) return;
+    summary.innerHTML = `${escapeHTML(error.message)} <button type="button" class="table-action" data-retry-chart="true">重试</button>`;
+  }
+}
+
+async function loadComparison(code) {
+  const summary = document.querySelector('#comparison-summary');
+  if (!summary) return;
+  const requestId = ++comparisonRequestId;
+  summary.textContent = '正在读取共同交易日';
+  try {
+    const result = await getJSON(`/stocks/${code}/comparison?range=${currentRange}`, { force: true });
+    if (requestId !== comparisonRequestId || route().page !== 'stock' || route().code !== code) return;
+    comparisonData = result;
+    comparisonCursor = -1;
+    document.querySelectorAll('[data-comparison-range]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.comparisonRange === currentRange)));
+    drawComparison();
+  } catch (error) {
+    if (requestId === comparisonRequestId && route().page === 'stock' && route().code === code)
+      summary.innerHTML = `${escapeHTML(error.message)} <button type="button" class="table-action" data-retry-comparison="true">重试</button>`;
+  }
+}
+
+async function loadMoneyFlow(code) {
+  const summary = document.querySelector('#money-flow-summary');
+  if (!summary) return;
+  const requestId = ++moneyFlowRequestId;
+  summary.textContent = '正在读取资金流向';
+  try {
+    const result = await getJSON(`/stocks/${code}/money-flow?range=${currentRange}`, { force: true });
+    if (requestId !== moneyFlowRequestId || route().page !== 'stock' || route().code !== code) return;
+    moneyFlowData = result;
+    moneyFlowCursor = -1;
+    document.querySelectorAll('[data-flow-range]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.flowRange === currentRange)));
+    drawMoneyFlow();
+  } catch (error) {
+    if (requestId === moneyFlowRequestId && route().page === 'stock' && route().code === code)
+      summary.innerHTML = `${escapeHTML(error.message)} <button type="button" class="table-action" data-retry-flow="true">重试</button>`;
+  }
+}
+
+function drawMoneyFlow() {
+  const canvas = document.querySelector('#money-flow-chart');
+  const summary = document.querySelector('#money-flow-summary');
+  if (!canvas || !summary) return;
+  const rows = moneyFlowData?.data || [];
+  const box = canvas.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.floor(box.width * dpr)); canvas.height = Math.max(1, Math.floor(box.height * dpr));
+  const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const width = box.width, height = box.height, left = 50, right = width - 12, top = 15, bottom = height - 26;
+  ctx.clearRect(0, 0, width, height);
+  const values = rows.map(row => row.main_net_amount).filter(value => value != null).map(value => value / 1e8);
+  if (!values.length) { summary.textContent = `该数据源没有可用的历史资金流覆盖 · ${moneyFlowData?.source || ''} · ${moneyFlowData?.reason || ''}`; return; }
+  const limit = Math.max(...values.map(Math.abs), .01), mid = top + (bottom - top) / 2;
+  const x = index => left + (index + .5) * (right - left) / rows.length;
+  const step = (right - left) / rows.length;
+  ctx.font = '11px system-ui'; ctx.fillStyle = '#8e8e93'; ctx.strokeStyle = '#303640';
+  ctx.beginPath(); ctx.moveTo(left, mid); ctx.lineTo(right, mid); ctx.stroke();
+  ctx.fillText(`+${limit.toFixed(1)} 亿`, 2, top + 4); ctx.fillText(`−${limit.toFixed(1)} 亿`, 2, bottom);
+  rows.forEach((row, index) => {
+    if (row.main_net_amount == null) return;
+    const value = row.main_net_amount / 1e8, barHeight = Math.abs(value) / limit * (bottom - top) / 2;
+    ctx.fillStyle = value >= 0 ? '#f05252' : '#24b47e';
+    ctx.fillRect(x(index) - Math.max(1, step * .32), value >= 0 ? mid - barHeight : mid,
+      Math.max(1, step * .64), Math.max(1, barHeight));
+  });
+  for (const index of [0, Math.floor((rows.length - 1) / 2), rows.length - 1]) {
+    ctx.fillStyle = '#8e8e93'; ctx.fillText(rows[index].trade_date.slice(4, 6) + '-' + rows[index].trade_date.slice(6, 8),
+      Math.max(left, Math.min(right - 35, x(index) - 18)), height - 5);
+  }
+  if (moneyFlowCursor >= 0 && moneyFlowCursor < rows.length) {
+    const row = rows[moneyFlowCursor], pointerX = x(moneyFlowCursor);
+    ctx.strokeStyle = '#9b9ba2'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(pointerX, top); ctx.lineTo(pointerX, bottom); ctx.stroke(); ctx.setLineDash([]);
+    summary.textContent = row.main_net_amount == null
+      ? `${row.trade_date} · 来源无该日数据（空值不代表零流入）`
+      : `${row.trade_date} · 主力净流入 ${signed(row.main_net_amount / 1e8, ' 亿元')} · ${row.source} · ${moneyFlowData.definition}`;
+  } else {
+    const last = [...rows].reverse().find(row => row.main_net_amount != null);
+    summary.textContent = `${moneyFlowData.range} · ${moneyFlowData.source} · ${moneyFlowData.data_status} · 最新覆盖 ${last?.trade_date || '无'}${moneyFlowData.reason ? ` · ${moneyFlowData.reason}` : ''}`;
+  }
+  canvas.onpointermove = event => {
+    const pointer = event.clientX - canvas.getBoundingClientRect().left;
+    moneyFlowCursor = Math.max(0, Math.min(rows.length - 1, Math.floor((pointer - left) / step)));
+    drawMoneyFlow();
+  };
+  canvas.onpointerleave = () => { moneyFlowCursor = -1; drawMoneyFlow(); };
+  canvas.onkeydown = event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault(); moneyFlowCursor = moneyFlowCursor < 0 ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, moneyFlowCursor + (event.key === 'ArrowRight' ? 1 : -1))); drawMoneyFlow();
+  };
+}
+
+function drawComparison() {
+  const canvas = document.querySelector('#comparison-chart');
+  const summary = document.querySelector('#comparison-summary');
+  if (!canvas || !summary) return;
+  const rows = comparisonData?.data || [];
+  const box = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.floor(box.width * dpr)); canvas.height = Math.max(1, Math.floor(box.height * dpr));
+  const ctx = canvas.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const width = box.width, height = box.height, left = 48, right = width - 55, top = 16, bottom = height - 27;
+  ctx.clearRect(0, 0, width, height);
+  if (!rows.length) { summary.textContent = `没有可对齐的共同交易日 · ${comparisonData?.data_status || '暂无数据'}`; return; }
+  const values = rows.flatMap(row => [row.stock_return, row.benchmark_return]);
+  let min = Math.min(0, ...values), max = Math.max(0, ...values);
+  const pad = (max - min) * .1 || 1; min -= pad; max += pad;
+  const x = index => left + index * (right - left) / Math.max(1, rows.length - 1);
+  const y = value => bottom - (value - min) / (max - min) * (bottom - top);
+  ctx.font = '11px system-ui'; ctx.fillStyle = '#8e8e93'; ctx.strokeStyle = '#29303a';
+  for (let i = 0; i <= 4; i++) {
+    const value = min + (max - min) * i / 4, py = y(value);
+    ctx.beginPath(); ctx.moveTo(left, py); ctx.lineTo(right, py); ctx.stroke();
+    ctx.fillText(`${value.toFixed(1)}%`, 2, py + 4);
+  }
+  for (const [key, color] of [['stock_return', '#52b7ff'], ['benchmark_return', '#f0b45c']]) {
+    ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 1.8;
+    rows.forEach((row, index) => index ? ctx.lineTo(x(index), y(row[key])) : ctx.moveTo(x(index), y(row[key])));
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#52b7ff'; ctx.fillText('个股', right - 56, 12);
+  ctx.fillStyle = '#f0b45c'; ctx.fillText('沪深300', right - 24, 12);
+  for (const index of [0, Math.floor((rows.length - 1) / 2), rows.length - 1]) {
+    ctx.fillStyle = '#8e8e93'; ctx.fillText(rows[index].trade_date.slice(5), Math.max(left, Math.min(right - 34, x(index) - 16)), height - 5);
+  }
+  if (comparisonCursor >= 0 && comparisonCursor < rows.length) {
+    const row = rows[comparisonCursor];
+    ctx.strokeStyle = '#9b9ba2'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(x(comparisonCursor), top); ctx.lineTo(x(comparisonCursor), bottom); ctx.stroke(); ctx.setLineDash([]);
+    summary.textContent = `${row.trade_date} · 个股 ${signed(row.stock_return, '%')} · 沪深300 ${signed(row.benchmark_return, '%')}`;
+  } else {
+    summary.textContent = `共同首日 ${comparisonData.start_date} · ${rows.length} 个交易日 · 未复权收盘价 · 来源：${comparisonData.source.stock} / ${comparisonData.source.benchmark}`;
+  }
+  canvas.onpointermove = event => {
+    const pointer = event.clientX - canvas.getBoundingClientRect().left;
+    comparisonCursor = rows.reduce((best, _, index) => Math.abs(x(index) - pointer) < Math.abs(x(best) - pointer) ? index : best, 0);
+    drawComparison();
+  };
+  canvas.onpointerleave = () => { comparisonCursor = -1; drawComparison(); };
+  canvas.onkeydown = event => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+    event.preventDefault(); comparisonCursor = comparisonCursor < 0 ? rows.length - 1 : Math.max(0, Math.min(rows.length - 1, comparisonCursor + (event.key === 'ArrowRight' ? 1 : -1))); drawComparison();
+  };
+}
+
+async function refreshStockQuote(code) {
+  const requestId = ++quoteRequestId;
+  try {
+    const stock = await getJSON(`/stocks/${code}`, { force: true });
+    if (requestId !== quoteRequestId || route().page !== 'stock' || route().code !== code) return;
+    const target = document.querySelector('#stock-current-quote');
+    if (!target) return;
+    target.innerHTML = `<div class="stock-quote"><span class="stock-price">${format(stock.price)}</span><span class="quote-asof">CNY</span><strong class="stock-change ${tone(stock.change)}">${signed(stock.change)} (${signed(stock.change_percent, '%')})</strong></div><div class="quote-asof">${escapeHTML(metaText(stock))}</div>`;
+  } catch { /* Keep the last displayed quote while the chart reports its own status. */ }
 }
 
 async function renderWatchlist() {
@@ -934,13 +1132,16 @@ function drawChart({ stock = false } = {}) {
   if (!canvas) return;
   const summary = document.querySelector('#chart-summary');
   const tooltip = document.querySelector('#chart-tooltip');
-  const data = chartData || [];
+  const allData = chartData || [];
+  const visibleCount = Math.max(20, Math.ceil(allData.length / chartZoom));
+  const endIndex = Math.max(visibleCount, allData.length - chartOffset);
+  const data = allData.slice(Math.max(0, endIndex - visibleCount), endIndex);
   if (tooltip) tooltip.hidden = true;
   const emptyLabel = canvas.parentElement.querySelector('.chart-empty');
   emptyLabel.hidden = data.length > 0;
   if (!data.length) {
     canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-    summary.textContent = '该区间暂无行情';
+    summary.textContent = `该区间暂无行情 · ${stockChartMeta.source || '行情源'} · ${stockChartMeta.reason || '该来源无覆盖，无法据此判断停牌'}`;
     return;
   }
   const ctx = canvas.getContext('2d');
@@ -950,11 +1151,16 @@ function drawChart({ stock = false } = {}) {
   canvas.height = Math.max(1, Math.floor(box.height * scale));
   ctx.scale(scale, scale);
   const width = box.width, height = box.height;
-  const intraday = !stock && Boolean(data[0].timestamp);
-  const afternoon = intraday ? data.findIndex(point => point.timestamp.slice(11, 16) >= '13:00') : -1;
+  const intraday = stock ? stockInterval === '5m' : Boolean(data[0].timestamp);
+  const timeOf = point => point.bar_end || point.timestamp;
+  const afternoon = intraday ? data.findIndex(point => timeOf(point).slice(11, 16) >= '13:00') : -1;
   const gap = afternoon > 0 ? 3 : 0;
-  const right = width - (width < 430 ? 62 : 76), top = 14, volumeHeight = stock ? 36 : 0, bottom = height - 26;
-  const priceBottom = bottom - volumeHeight;
+  const right = width - (width < 430 ? 62 : 76), top = 14, bottom = height - 23;
+  const priceBottom = stock ? height * (showMacd ? .55 : .76) : bottom;
+  const volumeTop = stock ? height * .62 : bottom;
+  const volumeBottom = stock ? height * .75 : bottom;
+  const macdTop = stock ? height * .82 : bottom;
+  const macdBottom = stock ? height * .95 : bottom;
   const closes = data.map(item => item.close);
   let low = Math.min(...data.map(item => stock && chartMode === 'candle' ? item.low : item.close));
   let high = Math.max(...data.map(item => stock && chartMode === 'candle' ? item.high : item.close));
@@ -974,12 +1180,24 @@ function drawChart({ stock = false } = {}) {
     ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(right, py); ctx.stroke();
     if (stock || Math.abs(y(latest.close) - py) > 15) ctx.fillText(format(value), right + 7, py + 4);
   }
+  if (stock && showMovingAverages && chartMode === 'candle') {
+    for (const [key, color] of [['ma5', '#f0b45c'], ['ma10', '#72b7ff'], ['ma20', '#d78cff']]) {
+      ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 1.15;
+      let started = false;
+      data.forEach((item, index) => {
+        if (item[key] == null) { started = false; return; }
+        if (!started) { ctx.moveTo(x(index), y(item[key])); started = true; }
+        else ctx.lineTo(x(index), y(item[key]));
+      });
+      ctx.stroke();
+    }
+  }
   if (intraday) {
     const times = width < 450 ? ['09:30', '13:00', '15:00']
       : ['09:30', '10:00', '10:30', '11:00', '13:00', '13:30', '14:00', '14:30', '15:00'];
     const marks = width < 650 && width >= 450 ? times.filter((_, index) => index % 2 === 0) : times;
     for (const time of marks) {
-      const index = data.findIndex(point => point.timestamp.slice(11, 16) === time);
+      const index = data.findIndex(point => timeOf(point).slice(11, 16) === time);
       if (index >= 0) ctx.fillText(time, Math.max(0, Math.min(right - 26, x(index) - 12)), height - 6);
     }
     if (afternoon > 0) {
@@ -995,8 +1213,25 @@ function drawChart({ stock = false } = {}) {
       ctx.fillText(String(data[index].date).slice(5), Math.min(right - 30, x(index)), height - 6);
     }
   }
+  if (stock && chartMode === 'line') {
+    const maxVolume = Math.max(...data.map(item => item.volume || 0), 1);
+    ctx.fillStyle = '#8e8e93'; ctx.font = '10px system-ui'; ctx.fillText('成交量', 2, volumeTop - 3);
+    data.forEach((item, index) => {
+      const height = (item.volume || 0) / maxVolume * (volumeBottom - volumeTop - 5);
+      ctx.fillStyle = item.close >= item.open ? '#f05252' : '#24b47e';
+      ctx.globalAlpha = .62;
+      ctx.fillRect(x(index) - Math.max(1, right / data.length * .25), volumeBottom - height,
+        Math.max(1, right / data.length * .5), height);
+      if (item.volume_spike) {
+        ctx.fillStyle = '#f0b45c'; ctx.beginPath(); ctx.arc(x(index), Math.max(volumeTop + 4, volumeBottom - height - 5), 3, 0, 2 * Math.PI); ctx.fill();
+      }
+    });
+    ctx.globalAlpha = 1;
+  }
   if (stock && chartMode === 'candle') {
     const maxVolume = Math.max(...data.map(item => item.volume || 0), 1);
+    ctx.fillStyle = '#8e8e93'; ctx.font = '10px system-ui';
+    ctx.fillText('成交量', 2, volumeTop - 3);
     data.forEach((item, i) => {
       const positive = item.close >= item.open;
       ctx.strokeStyle = ctx.fillStyle = positive ? '#f05252' : '#24b47e';
@@ -1004,9 +1239,45 @@ function drawChart({ stock = false } = {}) {
       const candleWidth = Math.max(1.2, Math.min(9, right / data.length * .56));
       const topBody = Math.min(y(item.open), y(item.close));
       ctx.fillRect(x(i) - candleWidth / 2, topBody, candleWidth, Math.max(1, Math.abs(y(item.open) - y(item.close))));
-      const barHeight = (item.volume / maxVolume) * volumeHeight;
-      ctx.globalAlpha = .38; ctx.fillRect(x(i) - candleWidth / 2, bottom - barHeight, candleWidth, barHeight); ctx.globalAlpha = 1;
+      const barHeight = (item.volume / maxVolume) * (volumeBottom - volumeTop - 5);
+      ctx.globalAlpha = .62; ctx.fillRect(x(i) - candleWidth / 2, volumeBottom - barHeight, candleWidth, barHeight); ctx.globalAlpha = 1;
+      if (item.volume_spike) {
+        ctx.fillStyle = '#f0b45c'; ctx.beginPath(); ctx.arc(x(i), Math.max(volumeTop + 4, volumeBottom - barHeight - 5), 3, 0, 2 * Math.PI); ctx.fill();
+      }
+      if (item.price_limit?.upper_touched || item.price_limit?.lower_touched) {
+        ctx.font = '10px system-ui';
+        const markers = [item.price_limit.upper_touched ? ['涨', '#f05252', item.high, -9] : null,
+          item.price_limit.lower_touched ? ['跌', '#24b47e', item.low, 13] : null].filter(Boolean);
+        for (const [label, color, price, offset] of markers) {
+          ctx.fillStyle = color; ctx.fillText(label, x(i) - 4, Math.max(top + 8, Math.min(priceBottom - 2, y(price) + offset)));
+        }
+      }
     });
+    if (showMacd) {
+      const valid = data.filter(item => item.macd_hist != null);
+      if (valid.length) {
+        const bound = Math.max(...valid.map(item => Math.abs(item.macd_hist)), .0001);
+        const mid = (macdTop + macdBottom) / 2;
+        ctx.strokeStyle = '#343a45'; ctx.beginPath(); ctx.moveTo(0, mid); ctx.lineTo(right, mid); ctx.stroke();
+        ctx.fillStyle = '#8e8e93'; ctx.fillText('MACD(12,26,9) · 柱值 ×2', 2, macdTop - 3);
+        data.forEach((item, index) => {
+          if (item.macd_hist == null) return;
+          const h = item.macd_hist / bound * (macdBottom - macdTop) * .43;
+          ctx.fillStyle = h >= 0 ? '#f05252' : '#24b47e';
+          ctx.fillRect(x(index) - Math.max(1, right / data.length * .25), h >= 0 ? mid - h : mid, Math.max(1, right / data.length * .5), Math.max(1, Math.abs(h)));
+        });
+        for (const [key, color] of [['dif', '#f0b45c'], ['dea', '#72b7ff']]) {
+          ctx.beginPath(); ctx.strokeStyle = color; ctx.lineWidth = 1;
+          let started = false;
+          data.forEach((item, index) => {
+            if (item[key] == null) { started = false; return; }
+            const py = mid - item[key] / bound * (macdBottom - macdTop) * .42;
+            if (!started) { ctx.moveTo(x(index), py); started = true; } else ctx.lineTo(x(index), py);
+          });
+          ctx.stroke();
+        }
+      }
+    }
   } else {
     const gradient = ctx.createLinearGradient(0, top, 0, priceBottom);
     gradient.addColorStop(0, lineColor + '52');
@@ -1037,9 +1308,12 @@ function drawChart({ stock = false } = {}) {
   if (chartCursor >= 0 && chartCursor < data.length) {
     const point = data[chartCursor];
     ctx.strokeStyle = '#9b9ba2'; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(x(chartCursor), top); ctx.lineTo(x(chartCursor), bottom); ctx.stroke(); ctx.setLineDash([]);
-    const pointTime = intraday ? `${point.timestamp.slice(0, 10)} · ${point.timestamp.slice(11, 16)} UTC+8` : point.date;
+    const pointTime = intraday ? `${timeOf(point).slice(0, 16).replace('T', ' ')} UTC+8` : (point.date || point.trade_date);
     const change = intraday && chartReference > 0 ? signed((point.close / chartReference - 1) * 100, '%') : '';
-    summary.textContent = stock ? `${point.date} · 开 ${format(point.open)}　高 ${format(point.high)}　低 ${format(point.low)}　收 ${format(point.close)}　量 ${format(point.volume / 10000, 0)} 万股` : `${pointTime} · ${format(point.close)} 点${change ? ` · 较昨收 ${change}` : ''}`;
+    const spike = point.volume_spike;
+    const limit = point.price_limit;
+    const limitNote = limit ? ` · ${limit.upper_touched ? `触及涨停 ${limit.up_limit}${limit.close_at_upper ? '（收于涨停）' : ''}` : ''}${limit.lower_touched ? `触及跌停 ${limit.down_limit}${limit.close_at_lower ? '（收于跌停）' : ''}` : ''}` : '';
+    summary.textContent = stock ? `${pointTime} · 开 ${format(point.open)}　高 ${format(point.high)}　低 ${format(point.low)}　收 ${format(point.close)}　量 ${format(point.volume / 10000, 0)} 万股 · MA5 ${format(point.ma5)} MA10 ${format(point.ma10)} MA20 ${format(point.ma20)} · DIF ${format(point.dif)} DEA ${format(point.dea)} MACD ${format(point.macd_hist)}${spike ? ` · 异常放量 ${format(spike.ratio)}×（前 20 日均量 ${format(spike.baseline_volume / 10000, 0)} 万股，阈值 ${format(spike.threshold)}×）` : ''}${limitNote}${!limit && stockInterval === '1d' ? ' · 涨跌停价未覆盖' : ''}${point.is_closed === false ? ' · 未闭合' : ''}` : `${pointTime} · ${format(point.close)} 点${change ? ` · 较昨收 ${change}` : ''}`;
     if (!stock && tooltip) {
       ctx.beginPath(); ctx.arc(x(chartCursor), y(point.close), 4, 0, 2 * Math.PI);
       ctx.fillStyle = lineColor; ctx.fill();
@@ -1050,18 +1324,41 @@ function drawChart({ stock = false } = {}) {
       tooltip.style.top = `${Math.max(0, Math.min(y(point.close) + 9, bottom - tooltip.offsetHeight))}px`;
     }
   } else {
-    const first = data[0], last = data.at(-1);
+  const first = data[0], last = data.at(-1);
     summary.textContent = intraday
-      ? `${last.timestamp.slice(0, 10)} · 北京时间 UTC+8 · 2 分钟采样 · 午间休市 11:30–13:00`
-      : `${first.date} 至 ${last.date} · 最新 ${format(last.close)}${stock ? ' 元' : ' 点'} · ${data.length} 个交易日`;
+      ? `${stock ? stockTradeDate : last.timestamp.slice(0, 10)} · 北京时间 UTC+8 · 5 分钟采样 · 午间休市 11:30–13:00`
+      : `${stock ? (last.trade_date || last.date) : first.date} 至 ${stock ? (last.trade_date || last.date) : last.date} · 最新 ${format(last.close)}${stock ? ' 元' : ' 点'} · ${data.length}${stockInterval === '5m' ? ' 根 5 分钟 K' : ' 个交易日'} · ${stockChartMeta.source || '行情源'} · 行情 ${stockChartMeta.as_of || '时间未知'} · ${statusText(stockChartMeta.market_status)}${stockChartMeta.data_status && stockChartMeta.data_status !== 'ok' ? ` · ${stockChartMeta.reason || stockChartMeta.data_status}` : ''}`;
   }
   canvas.onpointermove = event => {
     const bounds = canvas.getBoundingClientRect();
     const pointer = event.clientX - bounds.left;
+    if (chartDrag && stock) {
+      const delta = event.clientX - chartDrag.x;
+      if (Math.abs(delta) >= 2) {
+        const step = Math.round(delta * Math.max(1, visibleCount) / Math.max(1, bounds.width));
+        chartOffset = Math.max(0, Math.min(allData.length - visibleCount, chartDrag.offset + step));
+        chartCursor = -1;
+        drawChart({ stock });
+        return;
+      }
+    }
     chartCursor = data.reduce((nearest, _, i) => Math.abs(x(i) - pointer) < Math.abs(x(nearest) - pointer) ? i : nearest, 0);
     drawChart({ stock });
   };
+  canvas.onpointerdown = event => {
+    if (!stock || chartZoom <= 1) return;
+    chartDrag = { x: event.clientX, offset: chartOffset };
+    canvas.setPointerCapture(event.pointerId);
+  };
+  canvas.onpointerup = () => { chartDrag = null; };
+  canvas.onpointercancel = () => { chartDrag = null; };
   canvas.onpointerleave = () => { chartCursor = -1; drawChart({ stock }); };
+  canvas.onwheel = event => {
+    if (!stock) return;
+    event.preventDefault();
+    chartZoom = Math.max(1, Math.min(8, chartZoom * (event.deltaY < 0 ? 1.25 : .8)));
+    chartCursor = -1; drawChart({ stock });
+  };
   canvas.onkeydown = event => {
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
     event.preventDefault();
@@ -1082,10 +1379,7 @@ async function refreshChart() {
   summary.textContent = '正在读取历史行情';
   try {
     if (target.page === 'stock') {
-      const response = await getJSON(`/stocks/${target.code}/history?range=${currentRange}`);
-      if (requestId !== chartRequestId || route().page !== 'stock' || route().code !== target.code) return;
-      chartData = response.data;
-      drawChart({ stock: true });
+      await loadStockChart(target.code);
     } else if (target.page === 'market') {
       const response = await getJSON(`/market/overview?range=${marketRange === '1D' ? '1M' : marketRange}`, { force: true });
       if (requestId !== chartRequestId || route().page !== 'market') return;
@@ -1296,8 +1590,49 @@ document.addEventListener('click', event => {
     if (route().page === 'market') marketRange = button.dataset.range;
     else currentRange = button.dataset.range;
     chartCursor = -1;
+    chartZoom = 1; chartOffset = 0;
     refreshChart();
+    if (route().page === 'stock') loadComparison(route().code);
     return;
+  }
+  if (button.matches('[data-comparison-range]')) {
+    currentRange = button.dataset.comparisonRange;
+    chartCursor = -1; chartZoom = 1; chartOffset = 0;
+    document.querySelectorAll('[data-range]').forEach(item => item.setAttribute('aria-pressed', String(item.dataset.range === currentRange)));
+    loadStockChart(route().code);
+    loadComparison(route().code);
+    loadMoneyFlow(route().code);
+    return;
+  }
+  if (button.matches('[data-flow-range]')) {
+    currentRange = button.dataset.flowRange;
+    document.querySelectorAll('[data-range], [data-comparison-range], [data-flow-range]').forEach(item => {
+      const selected = item.dataset.range || item.dataset.comparisonRange || item.dataset.flowRange;
+      item.setAttribute('aria-pressed', String(selected === currentRange));
+    });
+    loadStockChart(route().code); loadComparison(route().code); loadMoneyFlow(route().code);
+    return;
+  }
+  if (button.matches('[data-interval]')) {
+    stockInterval = button.dataset.interval;
+    chartMode = 'candle'; chartCursor = -1; chartZoom = 1; chartOffset = 0;
+    stockTradeDate = '';
+    loadStockChart(route().code); return;
+  }
+  if (button.matches('[data-intraday]')) {
+    stockInterval = '5m'; chartMode = 'line'; chartCursor = -1; chartZoom = 1; chartOffset = 0;
+    loadStockChart(route().code); return;
+  }
+  if (button.matches('[data-toggle]')) {
+    if (button.dataset.toggle === 'ma') showMovingAverages = !showMovingAverages;
+    else showMacd = !showMacd;
+    button.setAttribute('aria-pressed', String(button.dataset.toggle === 'ma' ? showMovingAverages : showMacd));
+    drawChart({ stock: true }); return;
+  }
+  if (button.matches('[data-zoom]')) {
+    chartZoom = button.dataset.zoom === 'reset' ? 1 : Math.max(1, Math.min(8, chartZoom * (button.dataset.zoom === 'in' ? 1.5 : 1 / 1.5)));
+    if (button.dataset.zoom === 'reset') chartOffset = 0;
+    chartCursor = -1; drawChart({ stock: route().page === 'stock' }); return;
   }
   if (button.matches('[data-mode]')) { chartMode = button.dataset.mode; chartCursor = -1; drawChart({ stock: true }); document.querySelectorAll('[data-mode]').forEach(item => item.setAttribute('aria-pressed', item === button)); return; }
   if (button.matches('[data-sort]')) {
@@ -1315,9 +1650,16 @@ document.addEventListener('click', event => {
     return;
   }
   if (button.matches('[data-retry-chart]')) { cache.clear(); refreshChart(); return; }
+  if (button.matches('[data-retry-comparison]')) { loadComparison(route().code); return; }
+  if (button.matches('[data-retry-flow]')) { loadMoneyFlow(route().code); return; }
   if (button.matches('[data-route]')) { event.preventDefault(); navigate(button.getAttribute('href')); return; }
   if (button.id === 'search-open') { openSearch(); return; }
   if (button.id === 'search-close') { dialog.close(); return; }
+});
+document.addEventListener('change', event => {
+  if (event.target.matches('[data-trade-date]')) {
+    stockTradeDate = event.target.value; chartCursor = -1; chartZoom = 1; chartOffset = 0; loadStockChart(route().code);
+  }
 });
 document.addEventListener('submit', event => {
   if (event.target.id === 'intel-query-form') {
@@ -1382,6 +1724,8 @@ document.addEventListener('scroll', event => {
 window.addEventListener('resize', () => {
   updateIdeasNavigation();
   drawChart({ stock: route().page === 'stock' });
+  drawComparison();
+  drawMoneyFlow();
 });
 document.addEventListener('change', event => {
 });
@@ -1391,3 +1735,15 @@ document.addEventListener('keydown', event => {
 render();
 syncWatchPolling();
 setInterval(syncWatchPolling, 30_000);
+setInterval(() => {
+  if (document.visibilityState === 'visible' && route().page === 'stock' && stockChartMeta.market_status === 'open') {
+    refreshStockQuote(route().code);
+    loadStockChart(route().code);
+  }
+}, 30_000);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && route().page === 'stock' && stockChartMeta.market_status === 'open') {
+    refreshStockQuote(route().code);
+    loadStockChart(route().code);
+  }
+});

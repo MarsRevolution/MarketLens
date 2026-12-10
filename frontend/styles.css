@@ -29,6 +29,24 @@
   overflow-x: auto;
   border-bottom: 1px solid var(--line);
 }
+
+.chart-head { flex-wrap:wrap; }
+.chart-head .range-tabs { margin-left:0; }
+.chart-head [data-toggle], .chart-head [data-interval], .chart-head [data-intraday] { padding:4px 7px;font-size:11px; }
+.chart-head [aria-pressed="true"] { color:#8ac6ff;border-color:#275986;background:#10253a; }
+.chart-date-label { color:var(--muted);font-size:11px; }
+.chart-date-label select { max-width:130px;margin-left:5px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--raised);color:var(--fg); }
+.chart-wrap { touch-action:pan-y; }
+.chart-zoom { position:absolute;right:5px;bottom:4px;display:flex;gap:4px; }
+.chart-zoom button { padding:2px 7px;font-size:11px;background:#171a20e8; }
+.comparison-panel { margin-top:16px; }
+.comparison-head { display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap; }
+.comparison-head .range-tabs { margin:0; }
+#comparison-chart { display:block;width:100%;height:220px;margin-top:12px;touch-action:pan-y; }
+@media(max-width:620px) { #comparison-chart { height:190px; } }
+.money-flow-panel { margin-top:16px; }
+#money-flow-chart { display:block;width:100%;height:220px;margin-top:12px;touch-action:pan-y; }
+@media(max-width:620px) { #money-flow-chart { height:190px; } }
 .section-links a {
   padding: 8px 0;
   color: #b6b6be;

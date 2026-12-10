@@ -8,3 +8,9 @@ dist/
 /MarketLens-Linux-NoDocker.zip
 /test_server.py
 /stock_intel.db
+/.cache/
+
+MarketLens-Linux-NoDocker-v2.zip
+MarketLens-b03a79de.patch
+report-v2/
+plan.html

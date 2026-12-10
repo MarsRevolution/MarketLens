@@ -61,7 +61,7 @@ Set-Location 'D:\CodingProject\Asharedemo'
 .\.venv\Scripts\python.exe -m pip install --index-url https://pypi.org/simple -r backend\requirements.txt
 ```
 
-如果虚拟环境已存在，但启动时报 `No module named uvicorn`，在项目根目录运行上面的安装依赖命令即可。
+已有虚拟环境的用户更新后，请在项目根目录用上面的命令安装新增的 AkShare 依赖，然后重启后端。
 
 ## API
 
@@ -69,12 +69,24 @@ Set-Location 'D:\CodingProject\Asharedemo'
 - `GET /api/stocks/search?q=茅台&limit=8`
 - `GET /api/stocks/600519`
 - `GET /api/stocks/600519/history?range=1M`
+- `GET /api/stocks/600519/bars?interval=1d&range=3M`
+- `GET /api/stocks/600519/bars?interval=5m`、`GET /api/stocks/600519/bars?interval=5m&trade_date=2026-12-08`
+- `GET /api/stocks/600519/comparison?range=3M`
+- `GET /api/stocks/600519/money-flow?range=3M`
 - `GET /api/market/overview?range=3M`
 - `POST /api/intel/fetch`、`GET /api/intel?query=600519&source=all&sort=hot`
 - `POST /api/intel/watchlist/{client_id}` 同步列表，`GET /api/intel/watchlist/{client_id}` 查看同步及轮询状态
 - `GET /api/intel/hotspots`、`GET /api/community`、`GET /api/intel/refresh-status`
 
 行情响应包含 `source`、`is_mock` 和带 `+08:00` 时区的 `as_of`。数值价格以元计、成交量以股计、市值以元计，涨跌幅以百分点表示。范围支持 `1M`、`3M`、`1Y`。未知股票返回 404，参数无效返回 422。
+
+个股行情图表接口保留旧 `/history` 路由，新增 `/bars` 以返回带 `bar_end`、`is_closed`、`fetched_at`、`market_status`、`data_status`、数据版本和逐根 MA5/10/20、DIF/DEA/MACD 的未复权行情。默认优先使用新浪 A 股日线与 5 分钟线，东方财富为备选；按来源分别规范化后验证并缓存于项目 `.cache/market-bars/`，上游失败时保留最近成功的真实缓存。`BARS_PRIMARY_SOURCE=eastmoney` 可切换首选来源。接口按最近观察到的沪指交易日解析默认分钟日期，并返回来源实际覆盖的可选日期；来源没有该日数据时明确返回 `no_coverage`，不将其解释为停牌。分时沿用 5 分钟数据，按周期收盘价绘制。
+
+个股日 K 的 `volume_spike` 以此前 20 根有效日 K 的平均成交量为基准，默认达到 2 倍时标记，并返回当日量、基准、倍率和阈值；可通过 `VOLUME_SPIKE_THRESHOLD` 调整。`/comparison` 使用个股和沪深 300 都有数据的共同交易日，以共同首日未复权收盘价为 0% 比较区间收益，缺少共同覆盖时返回空序列和状态说明。
+
+个股历史资金流通过 AkShare 获取东方财富每日主力净流入，金额单位为元，无需配置 Tushare Token。历史覆盖取决于东方财富实际返回的日期，缺失金额保留空值。日线暂不可用时，仍可展示资金流来源已返回的记录，并提示覆盖情况。
+
+每日涨跌停价通过后端环境变量 `TUSHARE_TOKEN` 使用 Tushare Pro 的 `stk_limit`。未配置 Token 或数据未覆盖时，涨跌停标记留空。
 
 自选和近期访问保存在浏览器 LocalStorage，无需登录。自选资讯轮询按浏览器生成的随机标识和同步的股票代码区分。图表使用原生 Canvas，支持日 K、折线、区间切换、指针提示和方向键浏览。
 

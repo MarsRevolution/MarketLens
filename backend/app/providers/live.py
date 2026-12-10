@@ -297,6 +297,11 @@ def history(code: str, range_: str) -> dict | None:
         "source": "sina", "is_mock": False, "as_of": datetime.now().astimezone().isoformat()}
 
 
+def chart_bars(code: str, interval: str, range_: str = "3M", trade_date: str | None = None) -> dict | None:
+    from app.providers.market_bars import bars
+    return bars(code, interval, range_, trade_date)
+
+
 def quote(code: str) -> dict | None:
     raw = _find(code)
     if not raw: return None
