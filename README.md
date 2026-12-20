@@ -4,17 +4,15 @@ MarketLens 是一个 A 股个人研究工作台 MVP，提供市场总览、股�
 
 ## 本地启动（Windows）
 
-当前项目的依赖已安装在 `D:\CodingProject\Asharedemo\.venv`。分别打开两个 PowerShell 窗口，直接运行下面的命令。两个服务运行期间请保持窗口打开。
+首次使用请先按下文「首次配置或重建环境」安装依赖。分别打开两个 PowerShell 窗口，进入项目根目录后运行下面的命令。两个服务运行期间请保持窗口打开。
 
 ```powershell
 # 窗口 1：启动后端
-Set-Location 'D:\CodingProject\Asharedemo'
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --app-dir backend --port 8001
 ```
 
 ```powershell
 # 窗口 2：启动前端
-Set-Location 'D:\CodingProject\Asharedemo'
 .\.venv\Scripts\python.exe frontend\dev_server.py
 ```
 
@@ -53,11 +51,10 @@ Set-Location 'D:\CodingProject\Asharedemo'
 
 ### 首次配置或重建环境
 
-如果换电脑、重新下载项目，或项目目录中缺少 `.venv\Scripts\python.exe`，先创建虚拟环境并安装依赖。使用可用的 Python 3.10，下面以当前电脑 D 盘的安装路径为例。安装依赖需要访问 PyPI。
+如果换电脑、重新下载项目，或项目目录中缺少 `.venv\Scripts\python.exe`，先创建虚拟环境并安装依赖。请先安装 Python 3.10，并在项目根目录执行以下命令（若未安装 Windows Python Launcher，可使用对应版本的 `python` 命令）。安装依赖需要访问 PyPI。
 
 ```powershell
-Set-Location 'D:\CodingProject\Asharedemo'
-& 'D:\Python\Python310\python.exe' -m venv .venv
+py -3.10 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --index-url https://pypi.org/simple -r backend\requirements.txt
 ```
 
@@ -124,13 +121,15 @@ KiT-300M 使用 250 根已闭合日线，输出 16 条各 20 步的 OHLCV 路径
 
 ## 测试
 
+在项目根目录执行以下命令：
+
 ```powershell
-cd D:\CodingProject\Asharedemo\backend
+Push-Location backend
 ..\.venv\Scripts\python.exe -m unittest discover -s tests -v
+Pop-Location
 ```
 
 ```powershell
-cd D:\CodingProject\Asharedemo
 node --check frontend\app.js
 ```
 
@@ -174,7 +173,7 @@ JSON 数据集格式：根对象包含 `codes`（六位股票代码数组）、`
 
 ### 真实数据源排障与已核验历史回放
 
-当前运行环境对多个外部域名的 DNS 解析均失败（包括对照站点），因此无法通过 Python 直接实时补采；这不意味着用户电脑或部署服务器的网络必然故障。新增腾讯不复权日线备用源，以及已观测交易日历与真实历史缓存的回退读取，不允许用模拟价格替代。
+当外部数据源连接或 DNS 解析异常时，系统支持腾讯不复权日线备用源，以及已观测交易日历与真实历史缓存的回退读取，不使用模拟价格替代。
 
 先在网络正常的终端运行以下命令（backend 目录，项目 Python 环境）：
 
@@ -183,7 +182,7 @@ python -m app.analysis.source_diagnostics
 python -m app.analysis.dataset collect --codes 600519 300750 000001 601318 600036 --start 2026-09-01 --end 2026-11-30
 ```
 
-现有本机归档：贵州茅台与宁德时代各超过 1000 根真实历史日线，已通过公开的日期固定原始披露、经核实的新闻标题与除权日历补充历史证据。证据清单见 docs/validation/verified-evidence.json。使用固定的历史核验时间和真实缓存建立独立数据集；只处理有证据的原件/短摘录，未覆盖的新闻及行情不填补。
+历史验证数据：贵州茅台与宁德时代各超过 1000 根真实历史日线，已通过公开的日期固定原始披露、经核实的新闻标题与除权日历补充历史证据。证据清单见 docs/validation/verified-evidence.json。使用固定的历史核验时间和真实缓存建立独立数据集；只处理有证据的原件/短摘录，未覆盖的新闻及行情不填补。
 
 ```powershell
 # 三个已准备的真实锚点（已有完全匹配的 KiT 路径自动复用）
@@ -206,7 +205,7 @@ python -m app.analysis.export_validation
 & .\backend\setup_kit_cuda.ps1
 ```
 
-脚本首先检查 `.cache/kit-env` 中已有的 PyTorch（KiT 要求 >=2.4）及 CUDA 实际运算能力，通过则直接退出，不再下载。本机已从 `lehe` 项目独立复制 CPython 3.10 的 PyTorch 2.7.1+cu118 及所需依赖，GPU 矩阵运算已通过。若环境不可用，脚本默认从阿里云 PyTorch CUDA 镜像下载 PyTorch 2.5.1+cu124，将完整 Windows wheel 保留在 `.cache/kit-wheelhouse`，并仅安装到 `.cache/kit-env`，不会卸载系统 Python 的 CPU 版 PyTorch。下载缓存与临时文件位于 `.cache/kit-pip`。可用 `-Source Official` 改用官方源；已有对应 Windows CPython 3.10 CUDA wheel 时可加 `-Wheel "D:\path\torch-2.5.1+cu124-cp310-cp310-win_amd64.whl"` 离线安装。Windows wheel 和虚拟环境不能直接搬到 Linux：Linux 部署需按服务器驱动及 Python 版本重新安装对应 Linux CUDA wheel。
+脚本首先检查 `.cache/kit-env` 中已有的 PyTorch（KiT 要求 >=2.4）及 CUDA 实际运算能力，通过则直接退出，不再下载。若环境不可用，脚本默认从阿里云 PyTorch CUDA 镜像下载 PyTorch 2.5.1+cu124，将完整 Windows wheel 保留在 `.cache/kit-wheelhouse`，并仅安装到 `.cache/kit-env`，不会卸载系统 Python 的 CPU 版 PyTorch。下载缓存与临时文件位于 `.cache/kit-pip`。可用 `-Source Official` 改用官方源；已有对应 Windows CPython 3.10 CUDA wheel 时可加 `-Wheel ".\torch-2.5.1+cu124-cp310-cp310-win_amd64.whl"` 离线安装。Windows wheel 和虚拟环境不能直接搬到 Linux：Linux 部署需按服务器驱动及 Python 版本重新安装对应 Linux CUDA wheel。
 
 ```powershell
 .\.cache\kit-env\Scripts\python.exe -c "import torch; print(torch.__version__, torch.version.cuda, torch.cuda.is_available()); print(torch.cuda.get_device_name(0))"
@@ -217,4 +216,4 @@ cd backend
 
 如果服务器无 NVIDIA GPU，可在启动后端之前设置 `$env:KIT_DEVICE="cpu"`（Linux: `export KIT_DEVICE=cpu`）；历史回测页面也可以显式选择 CPU / Auto。Auto 允许回退，也可能复用已有 CPU 路径。已完成实验不能修改设备，须创建新的 CUDA 批次。报告的 `model.device`、`model.precision`、`model.gpu_name`、`model.peak_gpu_mib`、`model.elapsed_seconds` 记录实际运行设备和性能。运行独立 CLI 批次时避免同时运行网页回测任务，防止争用推理资源。
 
-当前执行沙箱的权限明确限制外部网络，行情、普通网站与 PyTorch 下载域名解析失败不等于用户普通终端也失败。请在普通 PowerShell 中用 `Resolve-DnsName download.pytorch.org`、`Resolve-DnsName quotes.sina.cn` 和 `Test-NetConnection download.pytorch.org -Port 443` 区分本机 DNS、HTTPS 与沙箱限制；无需先修改系统 DNS 或关闭防火墙。
+遇到行情源或 PyTorch 下载连接异常时，可在 PowerShell 中用 `Resolve-DnsName download.pytorch.org`、`Resolve-DnsName quotes.sina.cn` 和 `Test-NetConnection download.pytorch.org -Port 443` 检查 DNS 解析和 HTTPS 连接；无需先修改系统 DNS 或关闭防火墙。
