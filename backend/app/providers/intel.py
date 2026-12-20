@@ -49,6 +49,26 @@ def _db():
         clean_content TEXT NOT NULL, url TEXT NOT NULL, content_hash TEXT NOT NULL UNIQUE,
         published_at TEXT NOT NULL, fetched_at TEXT NOT NULL, body_kind TEXT NOT NULL DEFAULT 'unknown',
         views INTEGER, comments INTEGER)""")
+    conn.executescript("""
+        CREATE TABLE IF NOT EXISTS intel_versions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            intel_id INTEGER NOT NULL REFERENCES stock_intel(id),
+            revision INTEGER NOT NULL,
+            seen_at TEXT NOT NULL,
+            published_at TEXT NOT NULL,
+            time_precision TEXT NOT NULL,
+            title TEXT NOT NULL,
+            body_kind TEXT NOT NULL,
+            body_hash TEXT NOT NULL,
+            raw_content TEXT NOT NULL,
+            clean_content TEXT NOT NULL,
+            source TEXT NOT NULL,
+            url TEXT NOT NULL,
+            UNIQUE (intel_id, revision)
+        );
+        CREATE INDEX IF NOT EXISTS intel_versions_seen
+            ON intel_versions (intel_id, seen_at);
+    """)
     migrations = {"body_kind": "TEXT NOT NULL DEFAULT 'unknown'", "views": "INTEGER", "comments": "INTEGER"}
     if migrations.keys() - {column["name"] for column in conn.execute("PRAGMA table_info(stock_intel)")}:
         with conn:
@@ -63,6 +83,50 @@ def _db():
                     if (normalized := published_time(row["published_at"])) != row["published_at"]
                 ])
     return conn
+
+
+def _publication(value, source: str) -> tuple[str, str]:
+    normalized = published_time(value)
+    if not normalized:
+        return "", "unknown"
+    if source in {"tavily_news", "xueqiu_discussion", "taoguba_discussion"}:
+        return normalized, "estimated"
+    raw = str(value).strip()
+    if re.fullmatch(r"\d{4}[-/]\d{1,2}[-/]\d{1,2}|\d{4}年\d{1,2}月\d{1,2}日?", raw):
+        return normalized[:10], "date"
+    if re.fullmatch(r"[0-9]{10}|[0-9]{13}", raw):
+        stamp = raw
+        return datetime.fromtimestamp(int(stamp) / (1000 if len(stamp) == 13 else 1), CHINA_TIME).isoformat(), "second"
+    if re.search(r"\d{1,2}:\d{2}:\d{2}", raw):
+        try:
+            parsed = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+            return (parsed if parsed.tzinfo else parsed.replace(tzinfo=CHINA_TIME)).isoformat(), "second"
+        except ValueError:
+            pass
+    return normalized, "minute"
+
+
+def _save_version(conn: sqlite3.Connection, intel_id: int, seen_at: str,
+                  item: dict, title: str, clean: str, kind: str) -> None:
+    source, url = item["source"], item.get("url", "")
+    published, precision = _publication(item.get("publication_raw", item.get("published_at")), source)
+    body_hash = hashlib.sha256(clean.encode("utf-8")).hexdigest()
+    fields = (published, precision, title, kind, body_hash, source, url)
+    previous = conn.execute("""
+        SELECT 1 FROM intel_versions WHERE intel_id = ?
+        AND (published_at, time_precision, title, body_kind, body_hash, source, url) = (?, ?, ?, ?, ?, ?, ?)
+    """, (intel_id, *fields)).fetchone()
+    if previous:
+        return
+    revision = conn.execute("SELECT COALESCE(MAX(revision), 0) + 1 FROM intel_versions WHERE intel_id = ?",
+                            (intel_id,)).fetchone()[0]
+    conn.execute("""
+        INSERT INTO intel_versions
+            (intel_id, revision, seen_at, published_at, time_precision, title,
+             body_kind, body_hash, raw_content, clean_content, source, url)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    """, (intel_id, revision, seen_at, published, precision, title, kind, body_hash,
+          item.get("raw_content", ""), clean, source, url))
 
 
 def stock_code(value: str) -> str:
@@ -213,6 +277,7 @@ def _eastmoney_news(query: str, limit: int, sort: str = "时间") -> list[dict]:
             "raw_content": item.get("content") or item.get("summary") or title,
             "body_kind": "summary" if item.get("content") or item.get("summary") else "title",
             "url": item.get("url") or item.get("art_url") or "",
+            "publication_raw": item.get("date") or item.get("showTime"),
             "published_at": published_time(item.get("date") or item.get("showTime"))})
     return result
 
@@ -230,11 +295,14 @@ def _cninfo_announcements(query: str, code: str, limit: int) -> list[dict]:
         urlencode(payload).encode("utf-8"))
     result = []
     for item in data.get("announcements", []) or []:
+        if code and item.get("secCode") and item["secCode"] != code:
+            continue
         title = re.sub(r"<[^>]+>", "", item.get("announcementTitle", ""))
         path = item.get("adjunctUrl", "")
         result.append({"source": "cninfo_announcement", "title": title,
             "raw_content": item.get("announcementTitle", title), "body_kind": "title",
             "url": f"https://static.cninfo.com.cn/{path}" if path else "https://www.cninfo.com.cn/",
+            "publication_raw": item.get("announcementTime"),
             "published_at": published_time(item.get("announcementTime"))})
     return result
 
@@ -246,22 +314,26 @@ def _eastmoney_announcements(query: str, code: str, limit: int) -> list[dict]:
     rows = data.get("data", {}).get("list", [])
     result = []
     for item in rows:
+        if code and item.get("codes") and not any(entry.get("stock_code") == code for entry in item["codes"]):
+            continue
         title = item.get("title", "")
         article = item.get("art_code", "")
         result.append({"source": "eastmoney_announcement", "title": title,
             "raw_content": item.get("content") or title, "body_kind": "summary" if item.get("content") else "title",
             "url": f"https://data.eastmoney.com/notices/detail/{code}/{article}.html" if article else "https://data.eastmoney.com/notices/",
+            "publication_raw": item.get("notice_date"),
             "published_at": published_time(item.get("notice_date"))})
     return result
 
 
 def _store_items(query: str, code: str, items: list[dict]) -> tuple[int, int, int]:
-    now = datetime.now(CHINA_TIME).strftime("%Y-%m-%d %H:%M:%S")
-    body_quality = {"unknown": 0, "title": 1, "summary": 2, "body": 3}
+    body_quality = {"unknown": 0, "title": 1, "summary": 2, "body": 3, "full": 3}
     inserted = 0
     discarded = 0
     with closing(_db()) as conn, conn:
         conn.execute("BEGIN IMMEDIATE")
+        observed = datetime.now(timezone.utc)
+        now = observed.astimezone(CHINA_TIME).strftime("%Y-%m-%d %H:%M:%S")
         for item in items:
             title = clean_text(item.get("title", ""))
             raw = item.get("raw_content", "")
@@ -274,10 +346,12 @@ def _store_items(query: str, code: str, items: list[dict]) -> tuple[int, int, in
             key = "|".join((code, title, day, "" if day else item.get("url", "")))
             digest = hashlib.sha256(key.encode("utf-8")).hexdigest()
             kind = item.get("body_kind", "unknown")
+            if kind not in body_quality:
+                kind = "unknown"
             url = item.get("url", "")
             # Older rows include the source in their hash. Match by their original fields too.
             previous = conn.execute(
-                """SELECT id, source, body_kind, clean_content, published_at FROM stock_intel
+                """SELECT id, source, body_kind, clean_content, published_at, fetched_at FROM stock_intel
                 WHERE stock_code = ? AND (
                     (title = ? AND substr(published_at, 1, 10) = ? AND (? != '' OR url = ?))
                     OR (? AND url = ?)
@@ -288,7 +362,8 @@ def _store_items(query: str, code: str, items: list[dict]) -> tuple[int, int, in
             ).fetchone()
             views, comments = item.get("views"), item.get("comments")
             if previous:
-                better_body = body_quality[kind] > body_quality[previous["body_kind"]]
+                _save_version(conn, previous["id"], observed.isoformat(), item, title, clean, kind)
+                better_body = body_quality[kind] > body_quality.get(previous["body_kind"], 0)
                 if views is not None or comments is not None:
                     conn.execute("UPDATE stock_intel SET views = COALESCE(?, views), comments = COALESCE(?, comments) WHERE id = ?",
                                  (views, comments, previous["id"]))
@@ -299,14 +374,16 @@ def _store_items(query: str, code: str, items: list[dict]) -> tuple[int, int, in
                     if not published or (published.endswith(" 00:00") and previous["published_at"]):
                         published = previous["published_at"]
                     conn.execute("""UPDATE stock_intel SET source = ?, raw_content = ?, clean_content = ?,
-                                    url = ?, published_at = ?, body_kind = ? WHERE id = ?""",
-                                 (item["source"], raw, clean, url, published, kind, previous["id"]))
+                                    url = ?, published_at = ?, body_kind = ?, fetched_at = ? WHERE id = ?""",
+                                 (item["source"], raw, clean, url, published, kind, now, previous["id"]))
                 continue
             cur = conn.execute("""INSERT OR IGNORE INTO stock_intel
                 (stock_code,query,source,title,raw_content,clean_content,url,content_hash,published_at,fetched_at,body_kind,views,comments)
                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (code, query, item["source"], title, raw, clean, url, digest, published, now, kind, views, comments))
             inserted += cur.rowcount
+            if cur.rowcount:
+                _save_version(conn, cur.lastrowid, observed.isoformat(), item, title, clean, kind)
     return inserted, len(items) - inserted - discarded, discarded
 
 

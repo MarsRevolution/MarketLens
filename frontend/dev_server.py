@@ -10,7 +10,7 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def do_GET(self):
-        if self.path.split("?", 1)[0] in ("/", "/market", "/watchlist") or self.path.startswith("/stock/"):
+        if self.path.split("?", 1)[0] in ("/", "/market", "/watchlist", "/experiments", "/forecast") or self.path.startswith("/stock/"):
             self.path = "/index.html"
         super().do_GET()
 

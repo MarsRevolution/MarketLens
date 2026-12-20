@@ -1,0 +1,44 @@
+{
+  "batch_id": "7ac75e394974d96e18671e907f10ab87",
+  "dataset_id": "cd2d84f412542358723852b1c67b279e",
+  "codes": [
+    "000001",
+    "300750",
+    "600036",
+    "600519",
+    "601318"
+  ],
+  "start": "2026-01-05",
+  "end": "2026-11-10",
+  "anchor_days": 205,
+  "candidate_samples": 1025,
+  "checkpoint_training_end": "2025-12-31",
+  "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+  "verified_text_counts": {
+    "000001": 0,
+    "300750": 0,
+    "600036": 0,
+    "600519": 0,
+    "601318": 0
+  },
+  "protocol": {
+    "train": 80,
+    "calibration": 35,
+    "test": 10,
+    "step": 10,
+    "purge": "training/calibration targets strictly precede next partition",
+    "primary_horizon": 20,
+    "primary_metric": "Brier score",
+    "comparisons": [
+      "frequency",
+      "kit",
+      "market_calibrated",
+      "news",
+      "rule",
+      "learned",
+      "shuffled_news"
+    ],
+    "shuffled_news": "matched same-day different-stock subset only"
+  },
+  "text_gate": "No news efficacy conclusion without verified event support in train/calibration/test and a matched permutation subset."
+}

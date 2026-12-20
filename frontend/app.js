@@ -51,6 +51,7 @@ let watchSyncPending = false;
 let latestWatchStatus;
 let watchSyncError = '';
 let intelRequestId = 0;
+let analysisRequestId = 0;
 let rankingMode = 'turnover';
 let sectorSort = 'change_percent';
 let marketSectors = [];
@@ -143,12 +144,12 @@ function updateWatchPollingStatus() {
     return;
   }
   if (!latestWatchStatus) {
-    label.textContent = '正在同步自选资讯轮询…';
+    label.textContent = '正在同步自选资讯…';
     return;
   }
   const { stocks, interval_seconds } = latestWatchStatus;
   if (!stocks.length) {
-    label.textContent = '添加自选股后，后端将自动轮询场外资讯。';
+    label.textContent = '添加自选股后，相关资讯会自动更新。';
     return;
   }
   const last = stocks.map(stock => stock.last_success).filter(Boolean).sort().at(-1);
@@ -157,9 +158,9 @@ function updateWatchPollingStatus() {
   }).format(new Date(last));
   const interval = interval_seconds % 60 === 0 ? String(interval_seconds / 60) + ' 分钟' : String(interval_seconds) + ' 秒';
   const failed = stocks.filter(stock => stock.error).length;
-  label.textContent = ['每 ' + interval + ' 自动抓取 ' + stocks.length + ' 只自选股',
+  label.textContent = ['每 ' + interval + ' 自动更新 ' + stocks.length + ' 只自选股',
     time ? '上次自动更新于 ' + time : '等待首次自动更新',
-    failed ? failed + ' 只上次抓取失败' : ''].filter(Boolean).join(' · ');
+    failed ? failed + ' 只上次更新失败' : ''].filter(Boolean).join(' · ');
 }
 
 async function syncWatchPolling() {
@@ -194,7 +195,7 @@ async function syncWatchPolling() {
     }
     watchSyncError = '';
   } catch {
-    watchSyncError = '自选资讯轮询状态暂不可用，页面会自动重试。';
+    watchSyncError = '自选资讯暂时无法更新，页面会自动重试。';
   } finally {
     watchSyncInFlight = false;
     updateWatchPollingStatus();
@@ -210,6 +211,7 @@ function route() {
   if (path === '/') { history.replaceState({}, '', '/market'); return { page: 'market' }; }
   if (path === '/market') return { page: 'market' };
   if (path === '/watchlist') return { page: 'watchlist' };
+  if (path === '/experiments' || path === '/forecast') return { page: 'forecast' };
   const match = path.match(/^\/stock\/(\d{6})$/);
   if (match) return { page: 'stock', code: match[1] };
   return { page: 'missing' };
@@ -443,19 +445,19 @@ function stockResearch(stock) {
 
 function disclosurePanel(code = '') {
   return `<section class="panel research-panel" id="stock-disclosures">
-    <h2 class="section-title">场外信息</h2>
-    <form class="intel-query" id="intel-query-form" role="search" aria-label="抓取场外信息">
+    <h2 class="section-title">新闻与公告</h2>
+    <form class="intel-query" id="intel-query-form" role="search" aria-label="更新新闻与公告">
       <label for="intel-query">股票代码或关键词</label>
       <input id="intel-query" value="${escapeHTML(code)}" maxlength="80" placeholder="例如 600519" required>
-      <button type="submit" class="primary-button" data-intel-fetch>立即抓取</button>
-      <button type="button" data-intel-search>查已存资讯</button>
+      <button type="submit" class="primary-button" data-intel-fetch>更新资讯</button>
+      <button type="button" data-intel-search>搜索资讯</button>
     </form>
     <div class="intel-actions">
       <select id="intel-source" aria-label="信息来源"><option value="all">全部</option><option value="news">新闻</option><option value="announcement">公告</option><option value="discussion">讨论帖</option><option value="hotspot">全网热点</option></select>
       <div class="ranking-modes" role="group" aria-label="排序"><button type="button" data-intel-sort="time" aria-pressed="true">按时间</button><button type="button" data-intel-sort="hot" aria-pressed="false">按热度</button></div>
       <div class="ranking-modes intel-view" role="group" aria-label="文本对比">
-        <button type="button" data-intel-view="clean" aria-pressed="true" aria-controls="intel-list">清洗后文本</button>
-        <button type="button" data-intel-view="raw" aria-pressed="false" aria-controls="intel-list">原始未清洗文本</button>
+        <button type="button" data-intel-view="clean" aria-pressed="true" aria-controls="intel-list">精简版</button>
+        <button type="button" data-intel-view="raw" aria-pressed="false" aria-controls="intel-list">原文</button>
       </div>
     </div>
     <div id="intel-fetch-status" class="research-copy" role="status"></div>
@@ -468,8 +470,8 @@ intelCard.innerHTML = `<article class="intel-item">
   <div class="intel-meta"><span data-source></span><time></time><span data-body-kind></span><span data-engagement hidden></span></div>
   <h3><a target="_blank" rel="noopener noreferrer"></a></h3>
   <p data-excerpt></p>
-  <details><summary>查看完整清洗文本</summary><pre data-clean></pre></details>
-  <pre data-raw aria-label="原始未清洗文本"></pre>
+  <details><summary>查看全文</summary><pre data-clean></pre></details>
+  <pre data-raw aria-label="原文"></pre>
 </article>`;
 
 function renderIntelItem(item) {
@@ -526,7 +528,7 @@ async function loadIntel(query = document.querySelector('#intel-query')?.value |
     if (!items.length) {
       const empty = document.createElement('div');
       empty.className = 'empty-copy';
-      empty.textContent = '暂无已存信息。可输入股票代码或关键词后点击「立即抓取」。';
+      empty.textContent = '暂无相关资讯。可输入股票代码或关键词后点击「更新资讯」。';
       list.append(empty);
     }
   } catch (error) {
@@ -540,18 +542,17 @@ async function fetchIntel(button) {
   const status = document.querySelector('#intel-fetch-status');
   if (!value || !status || button.disabled) return;
   button.disabled = true;
-  status.textContent = '正在抓取场外信息…';
+  status.textContent = '正在更新新闻与公告…';
   try {
     const response = await fetch(`${API}/intel/fetch`, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ query: value }) });
     const result = await response.json();
-    if (!response.ok) throw new Error(result?.error?.message || result?.detail?.message || '抓取失败');
-    const discarded = result.discarded ? `，过滤无效 ${result.discarded} 条` : '';
-    const searchStatus = result.web_search === 'disabled' ? ' · 全网热点和站外讨论搜索尚未配置' : '';
-    status.textContent = `${result.stock_code || result.query} · 抓回 ${result.fetched} 条，新增 ${result.inserted} 条，去重跳过 ${result.skipped} 条${discarded}${searchStatus}${result.errors?.length ? ` · ${result.errors.join('；')}` : ''}`;
+    if (!response.ok) throw new Error(result?.error?.message || result?.detail?.message || '更新失败');
+    const searchStatus = result.web_search === 'disabled' ? ' · 全网搜索需配置 API' : '';
+    status.textContent = `${result.stock_code || result.query} · 新增 ${result.inserted} 条资讯${searchStatus}${result.errors?.length ? ' · 部分来源暂不可用' : ''}`;
     if (status.isConnected && input.value.trim() === value) {
       await loadIntel(result.stock_code || value, undefined, document.querySelector('#intel-list')?.dataset.sort);
     }
-  } catch (error) { status.textContent = `抓取失败：${error.message}`; }
+  } catch (error) { status.textContent = `更新失败：${error.message}`; }
   finally { button.disabled = false; }
 }
 
@@ -622,7 +623,7 @@ function ideasPanel() {
     : (a, b) => b.date.localeCompare(a.date));
   const filterStock = marketStocks.get(ideaCode);
   const source = isSnapshot ? `东方财富股吧 · 公开帖子快照（${marketEditorial.community_snapshot_at}）`
-    : marketEditorial.community_cached ? '东方财富股吧 · 上次成功抓取' : '东方财富股吧 · 按阅读与评论热度排序';
+    : marketEditorial.community_cached ? '东方财富股吧 · 上次成功更新' : '东方财富股吧 · 按阅读与评论热度排序';
   return `<div class="industry-toolbar"><div><h2 class="section-title">社区讨论 <small>${escapeHTML(source)}</small></h2>
     ${filterStock ? `<p class="data-caption">筛选：${escapeHTML(filterStock.name)} <button type="button" class="stock-link inline-link" data-idea-code="">显示全部</button></p>` : ''}</div>
     <div class="ideas-actions">${isSnapshot ? '' : `<div class="ranking-modes" role="group" aria-label="观点排序与类型">${Object.entries(modes).map(([mode, label]) =>
@@ -657,7 +658,7 @@ function updateIdeasNavigation() {
 function communityPanel() {
   const items = marketEditorial.community ?? [];
   return `<section class="panel" id="community-trends"><h2 class="section-title">社区热度 <small>股吧帖子阅读与评论</small></h2>
-    <div class="community-list"><div class="community-row community-label" aria-hidden="true"><span>讨论标的</span><span>抓取帖子</span><span>阅读 / 评论</span><span>讨论区</span></div>${items.map(item => {
+    <div class="community-list"><div class="community-row community-label" aria-hidden="true"><span>讨论标的</span><span>帖子数</span><span>阅读 / 评论</span><span>讨论区</span></div>${items.map(item => {
       const stock = marketStocks.get(item.code);
       return `<div class="community-row"><a class="stock-link symbol-link" href="/stock/${escapeHTML(item.code)}" data-nav="/stock/${escapeHTML(item.code)}"><span>${escapeHTML(stock?.name || item.code)}</span><span class="ticker">${escapeHTML(item.code)}</span></a><span>${item.posts} 条</span>
         <span>${format(item.views, 0)} 阅读 · ${format(item.comments, 0)} 评论</span>
@@ -674,7 +675,7 @@ function newsItems(items, emptyText) {
 }
 
 function newsPanel() {
-  return `<section class="panel" id="market-news"><h2 class="section-title">市场资讯 <small>多源资讯 · 搜索 API 实时热点</small></h2>
+  return `<section class="panel" id="market-news"><h2 class="section-title">市场资讯 <small>全网热点</small></h2>
     <ol class="news-list">${newsItems(marketEditorial.news ?? [], '暂无实时资讯')}</ol></section>`;
 }
 
@@ -796,7 +797,7 @@ async function renderMarket() {
     marketEditorial = data.editorial ?? {};
     breadthHistory = data.breadth_history ?? [];
     const sections = [
-      ['market-summary', '盘面概览'], ['market-hotlists', '市场异动'], ['market-ranking', '股票筛选'], ['stock-disclosures', '场外信息'], ['market-news', '资讯'],
+      ['market-summary', '盘面概览'], ['market-hotlists', '市场异动'], ['market-ranking', '股票筛选'], ['stock-disclosures', '新闻与公告'], ['market-news', '资讯'],
       ['ideas', '社区讨论'], ['community-trends', '社区热度'],
       ['market-heatmap', '行业热力图'], ['market-industries', '行业表现'],
     ];
@@ -900,13 +901,17 @@ async function renderStock(code) {
     app.innerHTML = `<div class="stock-header">${stockLogo(stock)}<div><h1 class="stock-name">${escapeHTML(stock.name)}</h1><div class="stock-code">${escapeHTML(stock.code)}.${escapeHTML(stock.exchange)} · ${escapeHTML(stock.industry)}</div></div><button class="watch-button" type="button" data-watch="${escapeHTML(code)}" aria-pressed="${watched}">${watched ? '★ 已自选' : '＋ 加自选'}</button></div>
       <div id="stock-current-quote"><div class="stock-quote"><span class="stock-price">${format(stock.price)}</span><span class="quote-asof">CNY</span><strong class="stock-change ${tone(stock.change)}">${signed(stock.change)} (${signed(stock.change_percent, '%')})</strong></div>
       <div class="quote-asof">${escapeHTML(metaText(stock))}</div></div>
-      ${sectionLinks('个股栏目', [['stock-overview', '行情概览'], ['stock-comparison', '区间表现'], ['stock-money-flow', '资金流向'], ['stock-peers', '同行对比'], ['stock-disclosures', '公告与披露']])}
+      ${sectionLinks('个股栏目', [['stock-overview', '行情概览'], ['stock-forecast', '走势预测'], ['stock-analysis', '收盘复盘'], ['stock-comparison', '区间表现'], ['stock-money-flow', '资金流向'], ['stock-peers', '同行对比'], ['stock-disclosures', '公告与披露']])}
       <div class="stock-grid" id="stock-overview"><section class="panel chart-panel"><div id="stock-chart-controls">${chartControls({ stock: true })}</div>${chartMarkup({ stock: true })}</section>
       <section class="panel"><h2 class="section-title">关键指标</h2><div class="metric-list">${metrics.map(([label, value, color = '']) => `<div class="metric-row"><span>${label}</span><strong class="${color}">${value}</strong></div>`).join('')}</div></section></div>
+      <section class="panel research-panel" id="stock-forecast"></section>
       <section class="panel comparison-panel" id="stock-comparison"><div class="comparison-head"><h2 class="section-title">区间表现 · 对比沪深300</h2><div class="range-tabs" aria-label="对比区间">${['1M', '3M', '1Y'].map(range => `<button type="button" data-comparison-range="${range}" aria-pressed="${range === currentRange}">${range}</button>`).join('')}</div></div><canvas id="comparison-chart" tabindex="0" aria-label="个股和沪深300的区间收益对比图，使用左右方向键查看数据"></canvas><div id="comparison-summary" class="chart-summary" role="status">正在读取共同交易日</div><p class="research-copy">蓝线为个股，金线为沪深300；以共同首个交易日为 0%，按未复权收盘价计算。成交量图中的金点表示达到可配置的前 20 日均量阈值，悬停或键盘浏览可查看基准和倍率。</p></section>
       <section class="panel money-flow-panel" id="stock-money-flow"><div class="comparison-head"><h2 class="section-title">主力资金净流入</h2><div class="range-tabs" aria-label="资金流向区间">${['1M', '3M', '1Y'].map(range => `<button type="button" data-flow-range="${range}" aria-pressed="${range === currentRange}">${range}</button>`).join('')}</div></div><canvas id="money-flow-chart" tabindex="0" aria-label="每日主力资金净流入柱图，使用左右方向键查看数据"></canvas><div id="money-flow-summary" class="chart-summary" role="status">正在读取资金流向</div><p class="research-copy">金额以亿元显示。主力净流入按大单与超大单买入减卖出；数据由来源统计口径计算，缺失日期留空，不视为零流入。</p></section>
+      <section class="panel research-panel" id="stock-analysis"><h2 class="section-title">收盘复盘</h2><div id="stock-analysis-content" class="research-copy">正在整理收盘行情与资讯</div></section>
       ${stockResearch(stock)}${peerPanel(stock)}${disclosurePanel(code)}`;
     loadIntel(code);
+    loadStockAnalysis(code);
+    mountStockForecast(code);
     loadStockChart(code);
     loadComparison(code);
     loadMoneyFlow(code);
@@ -915,8 +920,161 @@ async function renderStock(code) {
     if (route().page !== 'stock' || route().code !== code) return;
     if (error.status === 404) {
       app.innerHTML = `${header('未找到股票', code)}<section class="panel error-state"><strong>没有找到代码为 ${escapeHTML(code)} 的股票</strong><p>请返回市场或搜索其他 A 股标的。</p><button class="primary-button" type="button" data-nav="/market">返回市场</button> <button type="button" data-search="true">搜索股票</button></section>`;
-    } else app.innerHTML = errorMarkup(error, `stock:${code}`);
+    } else {
+      app.innerHTML = errorMarkup(error, `stock:${code}`);
+      const demoLink=document.createElement('a'); demoLink.className='inline-link';
+      demoLink.href=`/forecast?case=${encodeURIComponent(code)}`;
+      demoLink.textContent='查看历史预测案例'; app.append(demoLink);
+    }
   }
+}
+
+async function loadStockAnalysis(code, date = '') {
+  const requestId = ++analysisRequestId;
+  const target = document.querySelector('#stock-analysis-content');
+  if (!target) return;
+  try {
+    const query = date ? `?date=${encodeURIComponent(date)}` : '';
+    const response = await fetch(`${API}/stocks/${encodeURIComponent(code)}/analysis${query}`);
+    const report = await response.json();
+    if (!response.ok) throw new Error(report?.error?.message || '研判暂不可用');
+    if (requestId !== analysisRequestId || route().page !== 'stock' || route().code !== code || !document.querySelector('#stock-analysis-content')) return;
+    const events = (report.events || []).map(event => `<li id="analysis-event-${escapeHTML(event.id)}"><strong>${escapeHTML(event.label)} · ${signed(event.sentiment)}</strong> ${escapeHTML(event.quote)} <span class="quote-asof">${escapeHTML(event.time_precision)}精度 · ${escapeHTML(event.available_at)}</span>${event.url && /^https?:\/\//i.test(event.url) ? ` <a class="inline-link" href="${escapeHTML(event.url)}" target="_blank" rel="noopener">来源</a>` : ''}</li>`).join('');
+    const m = report.market || {};
+    target.innerHTML = `<label class="analysis-date-label">研判日期 <input type="date" id="analysis-date" value="${escapeHTML(report.date || '')}"></label><p><strong>${escapeHTML(report.date || '日期未知')} · ${escapeHTML(report.headline || '')}</strong></p><p>文本情绪指数 ${signed(report.score)} · 个股涨跌 ${signed(m.stock_return_pct, '%')} · 相对沪深300 ${signed(m.excess_pct, ' 个百分点')} · 成交量 ${m.volume_multiple == null ? '未覆盖' : `${format(m.volume_multiple)} 倍`}</p>${events ? `<ol>${events}</ol>` : '<p>没有可计分的已归属事件。缺少文本不按中性计分。</p>'}<p class="research-copy">${escapeHTML(report.caveat || '')}</p><div class="analysis-actions"><button type="button" id="analysis-graph-button">查看 30 分钟事件图谱</button><button type="button" id="analysis-debate-button">查看多空观点</button></div><div id="analysis-graph" data-date="${escapeHTML(report.date || '')}"></div><div id="analysis-debate" data-date="${escapeHTML(report.date || '')}"></div><div id="analysis-evidence"></div>`;
+    const summary = document.createElement('p');
+    summary.textContent = report.report?.summary || '';
+    const marketDetails = document.createElement('p');
+    marketDetails.textContent = `正向 ${report.positive_count || 0} 条 · 负向 ${report.negative_count || 0} 条 · 中性 ${report.neutral_count || 0} 条 · 沪深300涨跌 ${signed(m.benchmark_return_pct, '%')} · 资金净流入 ${m.main_net_yi == null ? '未覆盖' : signed(m.main_net_yi, ' 亿元')}`;
+    const provenance = document.createElement('p');
+    provenance.className = 'research-copy';
+    provenance.textContent = Object.entries(report.sources || {}).map(([key, item]) => `${key} · ${item.source || '未知来源'} · ${item.status || '未覆盖'} · ${item.fetched_at || '未采集'}`).join('；');
+    const sources = document.createElement('details');
+    sources.innerHTML = '<summary>数据来源</summary>';
+    sources.append(provenance);
+    target.append(sources);
+    target.prepend(marketDetails);
+    target.prepend(summary);
+    const warnings = document.createElement('p');
+    warnings.className = 'research-copy';
+    warnings.textContent = (report.warnings || []).filter(Boolean).join(' · ');
+    document.querySelector('#analysis-graph-button').before(warnings);
+    const review = report.candidates || [];
+    if (review.length) {
+      const details = document.createElement('details');
+      const heading = document.createElement('summary');
+      heading.textContent = `盘后消息与待核验文本（${review.length}）`;
+      const list = document.createElement('ol');
+      review.forEach(item => {
+        const entry = document.createElement('li');
+        entry.textContent = `${item.title || item.reason} · ${item.reason || '待核验'} · ${item.source || ''}`;
+        list.append(entry);
+      });
+      details.append(heading, list);
+      document.querySelector('#analysis-evidence').before(details);
+    }
+    const evidenceTarget = document.querySelector('#analysis-evidence');
+    (report.events || []).forEach((item, index) => {
+      const entry = target.querySelectorAll('ol:first-of-type li')[index];
+      if (!entry) return;
+      entry.id = `analysis-event-${item.ref || item.id}`;
+      const button = document.createElement('button');
+      button.className = 'inline-link';
+      button.type = 'button';
+      button.textContent = `版本详情 · ${item.body_kind} · 权重 ${format(item.weight)} · ${item.sources?.length || 1} 个来源`;
+      entry.append(' ', button);
+      button.onclick = async () => {
+        try {
+          const response = await fetch(`${API}/analysis/${encodeURIComponent(report.id)}/evidence/${encodeURIComponent(item.ref || item.id)}`);
+          const detail = await response.json();
+          if (!response.ok) throw new Error(detail?.error?.message || '证据版本暂不可用');
+          if (requestId !== analysisRequestId || route().code !== code || !evidenceTarget.isConnected) return;
+          const version = detail.version || {};
+          evidenceTarget.textContent = `${version.source || ''} · ${version.seen_at || ''} · ${version.title || ''} · ${version.clean_content || ''}`;
+        } catch (error) {
+          evidenceTarget.textContent = error.message;
+        }
+      };
+    });
+    document.querySelector('#analysis-date').onchange = event => loadStockAnalysis(code, event.target.value);
+    document.querySelector('#analysis-graph-button').onclick = () => loadAnalysisGraph(code, report.date);
+    document.querySelector('#analysis-debate-button').onclick = () => loadAnalysisDebate(code, report.date);
+  } catch (error) {
+    if (requestId !== analysisRequestId || route().page !== 'stock' || route().code !== code) return;
+    target.textContent = `综合研判暂不可用。${error.message}`;
+    if (String(error.message).includes('没有已冻结或已重建的分析报告')) {
+      target.textContent = '暂无当日复盘。';
+      const rebuild = document.createElement('button');
+      rebuild.className = 'inline-link';
+      rebuild.type = 'button';
+      rebuild.textContent = '生成收盘复盘';
+      const status = document.createElement('span');
+      rebuild.onclick = async () => {
+        rebuild.disabled = true;
+        status.textContent = ' 正在整理行情与资讯';
+        try {
+          const suffix = date ? `?date=${encodeURIComponent(date)}` : '';
+          const submitted = await fetch(`${API}/stocks/${encodeURIComponent(code)}/analysis/rebuild${suffix}`, { method: 'POST' });
+          const created = await submitted.json();
+          if (!submitted.ok) throw new Error(created?.error?.message || '无法提交研判任务');
+          for (let attempt = 0; attempt < 40; attempt += 1) {
+            if (route().page !== 'stock' || route().code !== code) return;
+            const checked = await fetch(`${API}/analysis/jobs/${encodeURIComponent(created.job_id)}`);
+            const job = await checked.json();
+            if (!checked.ok) throw new Error(job?.error?.message || '研判任务状态暂不可用');
+            if (job.status === 'completed' && job.report_id) {
+              loadStockAnalysis(code, job.session || date);
+              return;
+            }
+            if (job.status === 'failed') throw new Error(job.error || '研判任务失败');
+            status.textContent = ` 已提交 · ${job.status || '处理中'}`;
+            await new Promise(resolve => setTimeout(resolve, 1500));
+          }
+          throw new Error('更新仍在进行，请稍后重新加载报告');
+        } catch (failure) {
+          status.textContent = ` ${failure.message}`;
+          rebuild.disabled = false;
+        }
+      };
+      target.append(rebuild, status);
+    }
+  }
+}
+
+async function loadAnalysisGraph(code, date) {
+  const target = document.querySelector('#analysis-graph');
+  if (!target) return;
+  target.textContent = '正在读取分钟行情并构建事件窗口';
+  try {
+    const response = await fetch(`${API}/stocks/${encodeURIComponent(code)}/analysis/${encodeURIComponent(date)}/graph`);
+    const graph = await response.json();
+    if (!response.ok) throw new Error(graph?.error?.message || '图谱不可用');
+    if (route().code !== code || !document.querySelector('#analysis-graph') || document.querySelector('#analysis-graph').dataset.date !== date) return;
+    const nodes = graph.nodes || [];
+    const byId = Object.fromEntries(nodes.map((node, index) => [node.id, index]));
+    const width = Math.max(420, nodes.length * 150);
+    const links = (graph.edges || []).map(edge => {
+      const a = byId[edge.from], b = byId[edge.to];
+      return a == null || b == null ? '' : `<path d="M ${a * 150 + 90} 48 L ${b * 150 + 20} 48" fill="none" stroke="#667085" stroke-width="2"/><text x="${(a + b) * 75 + 55}" y="35" class="analysis-edge">${escapeHTML(edge.relation)}</text>`;
+    }).join('');
+    const shapes = nodes.map((node, index) => `<a href="#analysis-event-${encodeURIComponent(node.evidence_id || '').replace(/%/g, '')}"><rect x="${index * 150 + 8}" y="52" width="132" height="64" rx="9" fill="#1c1c1f" stroke="#3a3a42"/><text x="${index * 150 + 16}" y="76" class="analysis-node-title">${escapeHTML(node.type)}</text><text x="${index * 150 + 16}" y="99" class="analysis-node-label">${escapeHTML(String(node.label || '').slice(0, 18))}</text></a>`).join('');
+    const windows = (graph.windows || []).map(item => `<li>${escapeHTML(item.status || 'complete')} · ${escapeHTML(item.reason || `${item.start || ''} ${item.return_pct == null ? '' : signed(item.return_pct, '%')}`)}</li>`).join('');
+    target.innerHTML = `<svg class="analysis-graph" viewBox="0 0 ${width} 132" role="img" aria-label="事件时间关联图">${links}${shapes}</svg><ul>${windows}</ul><p class="research-copy">${escapeHTML(graph.caveat || '')} · 来源 ${escapeHTML(graph.source || '未知')} · 同频基准 ${graph.benchmark_source ? '可用' : '缺失'}</p>`;
+  } catch (error) { target.textContent = `分钟事件图谱暂不可用。${error.message}`; }
+}
+
+async function loadAnalysisDebate(code, date) {
+  const target = document.querySelector('#analysis-debate');
+  if (!target) return;
+  target.textContent = '正在整理双方证据';
+  try {
+    const response = await fetch(`${API}/stocks/${encodeURIComponent(code)}/analysis/${encodeURIComponent(date)}/debate`, { method: 'POST' });
+    const debate = await response.json();
+    if (!response.ok) throw new Error(debate?.error?.message || '辩论不可用');
+    if (route().code !== code || !document.querySelector('#analysis-debate') || document.querySelector('#analysis-debate').dataset.date !== date) return;
+    const arguments_ = debate.rounds?.[0]?.arguments || [];
+    target.innerHTML = `${arguments_.map(item => `<article class="analysis-argument"><strong>${escapeHTML(item.role)}</strong><p>${escapeHTML(item.claim)}</p><p>反证 ${escapeHTML(item.counterevidence)}</p><p>可证伪条件 ${escapeHTML(item.falsifiable_condition)}</p><small>引用 ${item.evidence_ids.map(escapeHTML).join(', ') || '无'}</small></article>`).join('')}<p>裁判共识 ${escapeHTML(debate.judge?.consensus || '')}</p><p>待验证 ${(debate.judge?.unresolved || []).map(escapeHTML).join('；')}</p>`;
+  } catch (error) { target.textContent = `多空分析暂不可用。${error.message}`; }
 }
 
 async function loadStockChart(code) {
@@ -1124,7 +1282,8 @@ async function render() {
   if (target.page === 'market') return renderMarket();
   if (target.page === 'stock') return renderStock(target.code);
   if (target.page === 'watchlist') return renderWatchlist();
-  app.innerHTML = `${header('页面不存在')}<section class="panel error-state"><strong>这个地址无法打开</strong><p>股票代码应为六位数字，或返回市场继续研究。</p><button class="primary-button" type="button" data-nav="/market">返回市场</button></section>`;
+  if (target.page === 'forecast') return renderForecastHome(app);
+  app.innerHTML = `${header('页面不存在')}<section class="panel error-state"><strong>这个地址无法打开</strong><p>股票代码应为六位数字，或返回市场查看行情。</p><button class="primary-button" type="button" data-nav="/market">返回市场</button></section>`;
 }
 
 function drawChart({ stock = false } = {}) {
@@ -1406,8 +1565,10 @@ function scheduleIndexRefresh(attempt = 0) {
   }, 1800);
 }
 
-function openSearch() {
+function openSearch(forForecast = false) {
   if (dialog.open) return;
+  dialog.dataset.forecast = String(forForecast);
+  input.placeholder = forForecast ? '选择要预测的股票，输入名称或代码' : '搜索股票名称或代码';
   input.value = '';
   searchData = [];
   searchActive = 0;
@@ -1456,7 +1617,7 @@ function chooseSearch(index) {
   const item = searchData[index];
   if (!item) return;
   dialog.close();
-  navigate(`/stock/${item.code}`);
+  navigate(`/stock/${item.code}${dialog.dataset.forecast === 'true' ? '#stock-forecast' : ''}`);
 }
 
 async function toggleWatch(code) {
@@ -1571,6 +1732,7 @@ document.addEventListener('click', event => {
     document.querySelector(`${control}[data-industry="${CSS.escape(id)}"]`)?.focus();
     return;
   }
+  if (button.matches('[data-forecast-search]')) { openSearch(true); return; }
   if (button.matches('[data-search]')) { openSearch(); return; }
   if (button.matches('[data-watch]')) { toggleWatch(button.dataset.watch); return; }
   if (button.matches('[data-remove]')) {

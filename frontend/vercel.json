@@ -2,6 +2,8 @@
   "rewrites": [
     { "source": "/market", "destination": "/index.html" },
     { "source": "/watchlist", "destination": "/index.html" },
+    { "source": "/forecast", "destination": "/index.html" },
+    { "source": "/experiments", "destination": "/index.html" },
     { "source": "/stock/:path*", "destination": "/index.html" }
   ]
 }

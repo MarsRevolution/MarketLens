@@ -1,0 +1,96 @@
+{
+  "actions": {
+    "600519": {
+      "source": "https://money.finance.sina.com.cn/corp/go.php/vISSUE_ShareBonus/stockid/600519.phtml",
+      "start": "2022-09-26",
+      "end": "2026-12-18",
+      "dates": [
+        "2022-12-27",
+        "2023-06-30",
+        "2023-12-20",
+        "2024-06-19",
+        "2024-12-20",
+        "2025-06-26",
+        "2025-12-19",
+        "2026-06-26",
+        "2026-12-18"
+      ]
+    },
+    "300750": {
+      "source": "https://money.finance.sina.com.cn/corp/go.php/vISSUE_ShareBonus/stockid/300750.phtml",
+      "start": "2022-09-26",
+      "end": "2026-12-18",
+      "dates": [
+        "2022-09-28",
+        "2023-04-26",
+        "2024-04-30",
+        "2025-01-24",
+        "2025-04-22",
+        "2025-08-20",
+        "2026-04-22",
+        "2026-08-10"
+      ]
+    }
+  },
+  "evidence": [
+    {
+      "code": "600519",
+      "title": "贵州茅台：2026年第三季度归属于上市公司股东的净利润同比增长3.78%",
+      "clean_content": "贵州茅台：2026年第三季度归属于上市公司股东的净利润同比增长3.78%",
+      "source": "sina_news",
+      "url": "https://finance.sina.com.cn/stock/relnews/cn/2026-10-30/doc-iniwziin5470581.shtml",
+      "body_kind": "title",
+      "published_at": "2026-10-30",
+      "version_effective_at": "2026-10-30",
+      "time_precision": "date",
+      "verified_original": true,
+      "verification": "Source headline retrieved and earnings fact independently verified against dated original PDF https://static.cninfo.com.cn/finalpage/2026-10-31/1225649896.PDF#page=1; title excerpt only, no claim about historical full article body."
+    },
+    {
+      "code": "600519",
+      "title": "贵州茅台上半年净利下滑1.95%，i茅台收入超400亿元贡献四成营收",
+      "clean_content": "贵州茅台上半年净利下滑1.95%，i茅台收入超400亿元贡献四成营收",
+      "source": "thepaper_news",
+      "url": "https://www.thepaper.cn/newsDetail_forward_33785696",
+      "body_kind": "title",
+      "published_at": "2026-08-14",
+      "version_effective_at": "2026-08-14",
+      "time_precision": "date",
+      "verified_original": true,
+      "verification": "Headline retrieved; dividend-independent earnings fact cross-checked against original dated report PDF https://static.cninfo.com.cn/finalpage/2026-08-15/1225475868.PDF#page=5; title only."
+    },
+    {
+      "code": "600519",
+      "title": "贵州茅台2026年中期权益分派实施公告",
+      "clean_content": "A股每股现金红利25.60元（含税）",
+      "source": "cninfo_announcement",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-12-12/1225720858.PDF#page=1",
+      "body_kind": "summary",
+      "published_at": "2026-12-12",
+      "version_effective_at": "2026-12-12",
+      "time_precision": "date",
+      "verified_original": true,
+      "verification": "Literal excerpt from numbered dated original disclosure PDF; ex-date 2026-12-18 checked against dividend table. Rule scores cash distribution as weak positive information, not causal price prediction."
+    },
+    {
+      "code": "300750",
+      "title": "宁德时代2026年10月20日投资者关系活动记录表",
+      "clean_content": "归属于上市公司股东的净利润 212.5 亿元，同比增长 14.5%。",
+      "source": "cninfo_announcement",
+      "url": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613436.PDF#page=1",
+      "body_kind": "summary",
+      "published_at": "2026-10-21",
+      "version_effective_at": "2026-10-21",
+      "time_precision": "date",
+      "verified_original": true,
+      "verification": "Literal numeric excerpt from dated original investor relations record PDF."
+    }
+  ],
+  "additional_sessions": [
+    "2026-12-17",
+    "2026-12-18"
+  ],
+  "session_evidence": "https://www.csindex.com.cn/sseportal/csiportal/gywm/gsdt/20141226_2.html ; https://cn.investing.com/indices/shanghai-composite-historical-data",
+  "notes": "Exploratory case set selected by verified news and coverage, not a representative random sample. All direct quote excerpts are deliberately short. Sources accessed on 2026-12-18; the archive builder stamps actual retrieval time, not publication date.",
+  "verified_at": "2026-12-18T17:24:45.058182+08:00"
+}

@@ -53,13 +53,17 @@ def trading_dates() -> list[str]:
             return _calendar[1]
         days = set(_calendar[1])
         try:
-            for interval in ("1d", "5m"):
-                rows, _ = sources.normalize(sources.sina("sh000001", interval), interval, clock())
-                days.update(row["trade_date"] for row in rows)
-            _calendar = (time.monotonic() + 300, sorted(days))
+            rows, _ = sources.normalize(sources.sina("sh000001", "1d"), "1d", clock())
+            days.update(row["trade_date"] for row in rows)
         except (OSError, ValueError, TypeError):
             log.warning("calendar unavailable; retained %s observed sessions", len(days))
-            _calendar = (time.monotonic() + 60, sorted(days))
+        if clock().date().isoformat() not in days and clock().weekday() < 5:
+            try:
+                rows, _ = sources.normalize(sources.sina("sh000001", "5m"), "5m", clock())
+                days.update(row["trade_date"] for row in rows)
+            except (OSError, ValueError, TypeError):
+                log.warning("minute calendar confirmation unavailable")
+        _calendar = (time.monotonic() + (300 if days else 60), sorted(days))
         return _calendar[1]
 
 
@@ -101,16 +105,19 @@ def load(code: str, interval: str) -> tuple[dict, bool]:
             started = time.monotonic()
             try:
                 raw = fetch()
+                observed = clock()
                 rows, bad = sources.normalize(raw, interval, now)
                 if not rows:
                     raise ValueError("空行情，无法确认停牌或覆盖范围")
                 # Only merge the same source and price convention. Other-source success replaces the window.
+                for row in rows:
+                    row["observed_at"] = observed.isoformat()
                 if cached and cached["source"] == name:
                     merged = {row["bar_end"]: row for row in cached["rows"]}
                     merged.update((row["bar_end"], row) for row in rows)
                     rows = [merged[key] for key in sorted(merged)]
                 version = hashlib.sha256(json.dumps(rows, sort_keys=True).encode()).hexdigest()[:16]
-                value = dict(schema=1, code=code, source=name, rows=rows, fetched_at=now.isoformat(),
+                value = dict(schema=1, code=code, source=name, rows=rows, fetched_at=observed.isoformat(),
                              bad_rows=bad, version=version, failed=False)
                 _memory[key] = value
                 try:

@@ -366,3 +366,114 @@
   .news-list li { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .news-list time { display: flex; flex-wrap: wrap; gap: 6px; }
 }
+.forecast-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.forecast-canvas { width: 100%; max-width: 850px; height: auto; display: block; }
+.forecast-quadrant { display: block; width: min(100%, 320px); }
+.forecast-quadrant text { fill: currentColor; font-size: 12px; }
+.forecast-sections { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+#stock-forecast fieldset { margin-block: 14px; }
+#stock-forecast pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.research-showcase, [data-stock-showcase] { min-width: 0; }
+.research-showcase { padding: clamp(14px, 3vw, 28px); }
+.research-head { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; margin: 0 0 15px; }
+.research-head h2, .research-head h3, .research-case-title h3 { margin:0; }
+.research-head p { margin:5px 0 0; }
+.research-toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:10px; margin:14px 0; }
+.research-toolbar label, .research-head label { display:grid; gap:5px; color:var(--muted); font-size:12px; }
+.research-toolbar select, .research-head select { min-height:36px; border:1px solid var(--line); border-radius:7px; background:var(--raised); color:var(--fg); padding:6px 10px; font:inherit; }
+.research-tabs { border-bottom:1px solid var(--line); padding-bottom:10px; margin-bottom:18px; }
+.research-tabs button { padding:9px 15px; }
+.research-tabs button[aria-pressed=true] { color:#a6d2ff; border-color:#559ae1; background:#17304f; }
+.research-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; margin:14px 0; }
+.research-kpis>div { display:flex; flex-direction:column; gap:5px; min-width:0; border:1px solid var(--line); background:var(--raised); padding:13px 14px; border-radius:9px; }
+.research-kpis span, .research-kpis small { color:var(--muted); font-size:12px; }
+.research-kpis strong { font-size:clamp(18px,2.6vw,29px); font-variant-numeric:tabular-nums; font-weight:650; white-space:nowrap; }
+.research-notice { border-left:3px solid #d4ad62; border-radius:5px; background:#30291d; padding:11px 14px; margin:16px 0; color:#ecd8b0; }
+.research-notice p { margin:4px 0 0; font-size:13px; line-height:1.6; }
+.research-chart-heading { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px; margin-top:18px; }
+.research-chart-heading h3 { margin:0; }
+.research-chart-heading span { color:var(--muted); font-size:12px; }
+.research-bar-chart { display:grid; gap:10px; padding:18px 0 6px; }
+.research-bar-row { display:grid; grid-template-columns:minmax(100px, 190px) minmax(60px,1fr) 63px; align-items:center; gap:12px; font-size:13px; }
+.research-bar-row strong { font-variant-numeric:tabular-nums; text-align:right; }
+.research-bar-track { position:relative; height:12px; border-radius:3px; background:var(--raised); border:1px solid var(--line); }
+.research-bar-track i { display:block; height:100%; border-radius:3px; background:#4a79a9; min-width:0; }
+.research-bar-track i.research-bar-best { background:#48c3a3; }
+.research-bar-track b { position:absolute; top:-4px; bottom:-4px; border-left:2px dashed #e8bc6d; }
+.research-table-wrap { width:100%; overflow-x:auto; margin:12px 0; }
+.research-table-wrap table { width:100%; min-width:450px; border-collapse:collapse; font-size:13px; font-variant-numeric:tabular-nums; }
+.research-table-wrap th, .research-table-wrap td { text-align:right; padding:10px 11px; border-bottom:1px solid var(--line); white-space:nowrap; }
+.research-table-wrap th:first-child, .research-table-wrap td:first-child { text-align:left; }
+.research-table-wrap thead th { color:var(--muted); font-weight:500; background:var(--raised); }
+.research-table-wrap tbody tr:hover { background:var(--raised); }
+.research-best-cell { background:#164035; color:#8de4c8; font-weight:650; }
+.research-table-small { display:block; margin-top:3px; color:var(--muted); font-weight:400; font-size:11px; }
+.research-case-title { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px; padding:14px; border:1px solid var(--line); border-radius:9px; background:var(--raised); }
+.research-case-title h3 { font-size:20px; }
+.research-case-title small { color:var(--muted); font-size:12px; font-weight:400; }
+.research-case-title p { color:var(--muted); font-size:12px; margin:6px 0 0; }
+.research-case-title>strong { font-size:25px; font-variant-numeric:tabular-nums; }
+.research-section { border-top:1px solid var(--line); margin-top:22px; padding-top:20px; }
+.research-legend { display:flex; flex-wrap:wrap; justify-content:center; gap:14px; margin:8px 0 12px; color:var(--muted); font-size:12px; }
+.research-legend span { display:flex; gap:5px; align-items:center; }
+.research-legend i { width:20px; height:3px; background:#80bdff; }
+.research-legend i.legend-median { background:#e9c37d; }
+.research-legend i.legend-real { background:#35d1a0; }
+.research-event-table table { min-width:580px; }
+.research-event-table th:nth-child(2),.research-event-table td:nth-child(2) { text-align:left; white-space:normal; min-width:240px; width:60%; }
+.research-event-table tbody td { vertical-align:top; }
+.research-event-table details { margin-top:6px; font-size:12px; color:var(--muted); }
+.research-event-table details p { margin:6px 0; }
+.research-event-text { margin:5px 0; color:var(--fg); line-height:1.6; overflow-wrap:anywhere; }
+.research-formula { display:flex; flex-wrap:wrap; gap:8px 14px; color:var(--muted); font-size:12px; padding:6px 0; }
+.research-positive { color:var(--up); }
+.research-negative { color:var(--down); }
+.research-showcase details, [data-stock-showcase] details { margin-top:12px; }
+.research-showcase summary { cursor:pointer; }
+[data-stock-showcase] { margin:14px 0 22px; padding:14px; border:1px solid var(--line); border-radius:9px; }
+@media(max-width:720px){.research-kpis{grid-template-columns:repeat(2,minmax(0,1fr));}.research-bar-row{grid-template-columns:minmax(90px,122px) minmax(45px,1fr) 52px;gap:7px;font-size:12px;}.research-kpis strong{font-size:21px;}.research-tabs button{padding:8px 10px;}.research-head{align-items:flex-start;}}
+
+/* Forecast navigation and stock outlook */
+.forecast-intro,.forecast-lead,.forecast-actions,.forecast-shortcuts {display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.forecast-intro {justify-content:space-between;margin:4px 0 28px}
+.forecast-intro h1 {margin:0;font-size:32px;letter-spacing:-.04em}
+.forecast-intro p,.forecast-lead p {margin:6px 0;color:#b2b2bc;max-width:650px}
+.forecast-intro button,.forecast-actions button {font-weight:600;min-height:42px;padding:8px 20px}
+.forecast-shortcuts {margin:0 0 24px;color:var(--muted);font-size:13px}
+.forecast-shortcuts[hidden] {display:none}
+.forecast-shortcuts a {color:var(--fg);border-bottom:1px solid var(--line)}
+.forecast-shortcuts a:hover,.case-return {color:#78baff}
+.case-return {display:inline-block;margin-top:18px}
+#stock-forecast {scroll-margin-top:82px;min-width:0}
+#stock-forecast .research-head>div {flex:1 1 340px}
+#stock-forecast .section-title {font-size:19px}
+.forecast-lead {background:#182331;border-radius:10px;padding:18px 22px;gap:14px 40px;margin:16px 0}
+.forecast-lead strong {display:block;font-size:32px;line-height:1.3;color:#90c6ff}
+.forecast-lead span {font-size:13px;color:#bfd2e3}
+.forecast-lead p {flex:1 1 320px}
+.forecast-canvas {margin:12px auto}
+#stock-forecast details {margin:16px 0}
+#stock-forecast summary {cursor:pointer}
+#stock-forecast fieldset {min-width:0;overflow-wrap:anywhere;border:1px solid var(--line)}
+#stock-forecast [data-roles] {overflow-wrap:anywhere}
+.forecast-actions button:disabled {opacity:.55;cursor:wait}
+@media(max-width:520px){
+ .topbar {gap:10px;padding-inline:10px}
+ .primary-nav {gap:12px;white-space:nowrap}
+ .forecast-intro h1 {font-size:26px}
+ .forecast-intro button {width:100%}
+ .research-showcase .research-head>div {flex-basis:100%}
+ .research-showcase .research-head label,.research-showcase select {width:100%}
+ .research-kpis>div {padding:10px}
+ .research-kpis strong {font-size:18px}
+ .forecast-lead {padding:14px}
+}
+@media(max-width:360px){.primary-nav{gap:8px}.brand{font-size:13px}.topbar{gap:7px}}
+
+.research-case-title .case-return {display:inline-block;margin:3px 0;font-size:13px}
+@media(max-width:520px){
+ #stock-forecast .outlook-periods table {min-width:0;font-size:12px}
+ #stock-forecast .outlook-periods :is(th,td) {padding:10px 3px;white-space:normal}
+ .research-case-title>strong {font-size:20px}
+ .research-showcase .research-table-wrap {scrollbar-width:thin}
+}

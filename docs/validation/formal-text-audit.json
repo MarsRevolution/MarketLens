@@ -1,0 +1,41 @@
+{
+  "batch_id": "b5a46d13d306451d771a75bff0775dc6",
+  "per_stock": {
+    "000001": {
+      "anchors": 205,
+      "eligible_text": 153,
+      "scored_text": 7
+    },
+    "300750": {
+      "anchors": 205,
+      "eligible_text": 195,
+      "scored_text": 97
+    },
+    "600036": {
+      "anchors": 205,
+      "eligible_text": 179,
+      "scored_text": 10
+    },
+    "600519": {
+      "anchors": 205,
+      "eligible_text": 133,
+      "scored_text": 61
+    },
+    "601318": {
+      "anchors": 205,
+      "eligible_text": 179,
+      "scored_text": 14
+    }
+  },
+  "scored_anchors": 189,
+  "matched_same_day_anchors": 106,
+  "matched_days": 50,
+  "unique_scored_event_quotes": 21,
+  "event_occurrences_by_type": {
+    "notice": 67,
+    "buyback": 176,
+    "contract": 19,
+    "capital": 7
+  },
+  "errors": []
+}

@@ -5,6 +5,7 @@ __pycache__/
 node_modules/
 dist/
 .env
+/docs/api.txt
 /MarketLens-Linux-NoDocker.zip
 /test_server.py
 /stock_intel.db
@@ -14,3 +15,5 @@ MarketLens-Linux-NoDocker-v2.zip
 MarketLens-b03a79de.patch
 report-v2/
 plan.html
+
+/marketlens_history.db*

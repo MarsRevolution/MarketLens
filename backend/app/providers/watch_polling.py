@@ -71,12 +71,16 @@ def _refresh_stock(code: str) -> None:
     logger.info("自选资讯轮询 %s，抓取 %d 条%s", code, fetched, f" · {error}" if error else "")
 
 
+def subscribed_codes() -> list[str]:
+    with closing(_db()) as conn:
+        return [row[0] for row in conn.execute("SELECT DISTINCT code FROM intel_watch_subscriptions ORDER BY code")]
+
+
 def refresh_watchlists() -> None:
     if not _poll_lock.acquire(blocking=False):
         return
     try:
-        with closing(_db()) as conn:
-            codes = [row[0] for row in conn.execute("SELECT DISTINCT code FROM intel_watch_subscriptions ORDER BY code")]
+        codes = subscribed_codes()
         logger.info("自选资讯轮询开始，共 %d 只股票", len(codes))
         with ThreadPoolExecutor(max_workers=3) as pool:
             list(pool.map(_refresh_stock, codes))

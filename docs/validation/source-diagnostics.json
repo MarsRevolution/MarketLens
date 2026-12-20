@@ -1,0 +1,47 @@
+{
+  "all_dns_failed": true,
+  "sources": [
+    {
+      "source": "sina_daily",
+      "host": "quotes.sina.cn",
+      "status": "dns_failure",
+      "error": "[Errno 11001] getaddrinfo failed",
+      "elapsed_s": 0.03
+    },
+    {
+      "source": "eastmoney_daily",
+      "host": "push2his.eastmoney.com",
+      "status": "dns_failure",
+      "error": "[Errno 11001] getaddrinfo failed",
+      "elapsed_s": 0.03
+    },
+    {
+      "source": "tencent_daily",
+      "host": "web.ifzq.gtimg.cn",
+      "status": "dns_failure",
+      "error": "[Errno 11001] getaddrinfo failed",
+      "elapsed_s": 0.03
+    },
+    {
+      "source": "cninfo",
+      "host": "www.cninfo.com.cn",
+      "status": "dns_failure",
+      "error": "[Errno 11001] getaddrinfo failed",
+      "elapsed_s": 0.03
+    },
+    {
+      "source": "control_baidu",
+      "host": "www.baidu.com",
+      "status": "dns_failure",
+      "error": "[Errno 11001] getaddrinfo failed",
+      "elapsed_s": 0.03
+    },
+    {
+      "source": "control_github",
+      "host": "github.com",
+      "status": "dns_failure",
+      "error": "[Errno 11001] getaddrinfo failed",
+      "elapsed_s": 0.03
+    }
+  ]
+}

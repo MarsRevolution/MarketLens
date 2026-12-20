@@ -1,0 +1,52 @@
+{
+  "batch_id": "1bd7e4cfdb2986b04f53d819ff0cd184",
+  "dataset_id": "9ba46d4828cee3a9a036b86335c40423",
+  "codes": [
+    "000001",
+    "300750",
+    "600036",
+    "600519",
+    "601318"
+  ],
+  "start": "2026-01-05",
+  "end": "2026-11-10",
+  "anchor_days": 205,
+  "candidate_samples": 1025,
+  "checkpoint_training_end": "2025-12-31",
+  "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+  "verified_text_counts": {
+    "000001": 67,
+    "300750": 200,
+    "600036": 87,
+    "600519": 71,
+    "601318": 97
+  },
+  "reconstructed_news_counts": {
+    "000001": 90,
+    "600036": 78,
+    "300750": 83,
+    "601318": 87,
+    "600519": 75
+  },
+  "evidence_mode": "reconstructed_news_sensitivity_not_point_in_time",
+  "protocol": {
+    "train": 80,
+    "calibration": 35,
+    "test": 10,
+    "step": 10,
+    "purge": "training/calibration targets strictly precede next partition",
+    "primary_horizon": 20,
+    "primary_metric": "Brier score",
+    "comparisons": [
+      "frequency",
+      "kit",
+      "market_calibrated",
+      "news",
+      "rule",
+      "learned",
+      "shuffled_news"
+    ],
+    "shuffled_news": "matched same-day different-stock subset only"
+  },
+  "text_gate": "No news efficacy conclusion without verified event support in train/calibration/test and a matched permutation subset."
+}

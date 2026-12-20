@@ -8,23 +8,37 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from app.analysis import jobs as analysis_jobs
 from app.providers.intel import community_refresh_loop, refresh_loop, restore_community_cache
 from app.providers.watch_polling import watch_refresh_loop
 from app.routers.api import router
+from app.routers.forecasts import router as forecast_router
+from app.routers.backtests import router as backtest_router
 
 app = FastAPI(title="MarketLens API", version="1.0.0")
 origins = [item.strip() for item in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",") if item.strip()]
 app.add_middleware(CORSMiddleware, allow_origins=origins, allow_credentials=False, allow_methods=["GET", "POST"], allow_headers=["*"])
 app.include_router(router)
+app.include_router(forecast_router)
+app.include_router(backtest_router)
 
 
 @app.on_event("startup")
 def start_intel_refresh():
     if not getattr(app.state, "intel_refresh_started", False):
+        from app.analysis import history_store
+        from contextlib import closing
+        with closing(history_store.db()) as conn, conn:
+            from datetime import timedelta
+            from app.analysis import store
+            from app.providers import market_bars
+            conn.execute("UPDATE batches SET status='interrupted' WHERE status IN ('queued','running') AND julianday(updated_at) < julianday(?)", (store.utc(market_bars.clock()-timedelta(minutes=20)),))
         restore_community_cache()
         threading.Thread(target=refresh_loop, name="market-intel-refresh", daemon=True).start()
         threading.Thread(target=community_refresh_loop, name="market-community-refresh", daemon=True).start()
         threading.Thread(target=watch_refresh_loop, name="watchlist-intel-refresh", daemon=True).start()
+        if os.getenv("ANALYSIS_ENABLED", "1") == "1":
+            threading.Thread(target=analysis_jobs.refresh_loop, name="analysis-close-refresh", daemon=True).start()
         app.state.intel_refresh_started = True
 
 

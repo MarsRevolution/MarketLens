@@ -78,3 +78,33 @@ def normalize(rows: list[dict], interval: str, now: datetime) -> tuple[list[dict
         except (ValueError, TypeError, KeyError, OverflowError):
             bad += 1
     return [result[key] for key in sorted(result)], bad
+
+def tencent_daily(symbol: str, start: str, end: str) -> list[dict]:
+    """Unadjusted Tencent daily history, paginated by year to avoid the 640-row cap."""
+    from datetime import date
+    start_date, end_date = date.fromisoformat(start), date.fromisoformat(end)
+    if start_date > end_date:
+        raise ValueError("Invalid date range")
+    result = {}
+    for year in range(start_date.year, end_date.year + 1):
+        first = max(start_date, date(year, 1, 1))
+        last = min(end_date, date(year, 12, 31))
+        query = urlencode({"param": f"{symbol},day,{first},{last},640,"})
+        request = Request("https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?" + query,
+                          headers={"User-Agent":"Mozilla/5.0","Referer":"https://gu.qq.com/"})
+        with urlopen(request, timeout=10) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+        node = (payload.get("data") or {}).get(symbol) or {}
+        # Never accept qfqday/hfqday: future corporate actions contaminate replay.
+        batch = node.get("day")
+        if not isinstance(batch, list):
+            raise ValueError("Tencent unadjusted history unavailable")
+        multiplier = 1 if symbol.startswith(("sh688","sh689")) else 100
+        for item in batch:
+            if len(item) < 6 or not str(first) <= item[0] <= str(last):
+                continue
+            result[item[0]] = {"time":item[0],"open":item[1],"close":item[2],"high":item[3],"low":item[4],
+                               "volume":float(item[5])*multiplier,"amount":None}
+    if not result:
+        raise ValueError("Empty Tencent daily data")
+    return list(result.values())

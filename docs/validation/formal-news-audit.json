@@ -1,0 +1,67 @@
+{
+  "dataset": "9ba46d4828cee3a9a036b86335c40423",
+  "by_stock": {
+    "000001": {
+      "anchors": 205,
+      "news_eligible": 88,
+      "news_event": 75,
+      "combined_event": 82,
+      "positive_news": 26,
+      "negative_news": 71
+    },
+    "300750": {
+      "anchors": 205,
+      "news_eligible": 92,
+      "news_event": 74,
+      "combined_event": 126,
+      "positive_news": 74,
+      "negative_news": 36
+    },
+    "600036": {
+      "anchors": 205,
+      "news_eligible": 93,
+      "news_event": 58,
+      "combined_event": 68,
+      "positive_news": 44,
+      "negative_news": 28
+    },
+    "600519": {
+      "anchors": 205,
+      "news_eligible": 83,
+      "news_event": 62,
+      "combined_event": 123,
+      "positive_news": 42,
+      "negative_news": 56
+    },
+    "601318": {
+      "anchors": 205,
+      "news_eligible": 88,
+      "news_event": 36,
+      "combined_event": 50,
+      "positive_news": 36,
+      "negative_news": 9
+    }
+  },
+  "news_eligible_anchors": 444,
+  "news_event_anchors": 305,
+  "combined_event_anchors": 449,
+  "matched_news_anchors": 293,
+  "matched_days": 83,
+  "unique_quotes": 262,
+  "event_types": {
+    "regulation": 185,
+    "earnings": 982,
+    "dividend": 179,
+    "reduction": 176,
+    "business": 132,
+    "contract": 283,
+    "buyback": 534,
+    "cost": 65,
+    "innovation": 10
+  },
+  "event_polarity_occurrences": {
+    "negative": 777,
+    "positive": 1769
+  },
+  "errors": []
+}

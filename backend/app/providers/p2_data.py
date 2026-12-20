@@ -5,7 +5,7 @@ import json
 import logging
 import math
 import os
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from urllib.request import Request, urlopen
 
 from app.providers import live
@@ -99,16 +99,29 @@ def _akshare_money_flow(code: str) -> dict[str, float]:
     return values
 
 
-def money_flow(code: str, range_: str) -> dict:
-    key = f"{code}:{range_}"
-    if key in _cache and _cache[key][0] > datetime.now().timestamp():
-        return _cache[key][1]
-    count = {"1M": 22, "3M": 64, "1Y": 252}[range_]
+def collect_money_flow(code: str) -> dict:
+    key = f"flow-source:{code}"
+    cached = _cache.get(key)
+    if cached and cached[0] > datetime.now().timestamp():
+        return cached[1]
     try:
         values = _akshare_money_flow(code)
     except Exception as error:
         log.warning("money flow unavailable code=%s error=%s", code, error)
         raise P2Unavailable("AkShare 东方财富资金流数据暂不可用") from error
+    fetched_at = datetime.now(timezone.utc)
+    result = {"source": "eastmoney_akshare", "fetched_at": fetched_at.isoformat(), "values": values}
+    _cache[key] = (fetched_at.timestamp() + 60, result)
+    return result
+
+
+def money_flow(code: str, range_: str) -> dict:
+    key = f"{code}:{range_}"
+    if key in _cache and _cache[key][0] > datetime.now().timestamp():
+        return _cache[key][1]
+    count = {"1M": 22, "3M": 64, "1Y": 252}[range_]
+    observed = collect_money_flow(code)
+    values = observed["values"]
 
     try:
         bars = live._cached(f"p2-daily:{code}", 30, lambda: live._bars(code, count=260))
@@ -132,6 +145,7 @@ def money_flow(code: str, range_: str) -> dict:
     }
     result = {"code": code, "range": range_, "benchmark": "主力净流入额",
               "definition": "东方财富主力净流入（AkShare）", "unit": "CNY", "source": source,
-              "data_status": status, "reason": reasons[status], "data": data}
+              "data_status": status, "reason": reasons[status], "data": data,
+              "fetched_at": observed["fetched_at"]}
     _cache[key] = (datetime.now().timestamp() + 60, result)
     return result

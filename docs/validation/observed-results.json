@@ -1,0 +1,3496 @@
+{
+  "datasets": [
+    {
+      "id": "a473457e7548027ec57c39bbe491ad66",
+      "codes": [
+        "300750",
+        "600519"
+      ],
+      "start": "2026-08-17",
+      "end": "2026-12-16",
+      "coverage": {
+        "300750": {
+          "bars": 1017,
+          "first": "2022-09-26",
+          "last": "2026-12-08",
+          "missing_dates": [
+            "2026-12-09",
+            "2026-12-10",
+            "2026-12-11",
+            "2026-12-14",
+            "2026-12-15",
+            "2026-12-16"
+          ],
+          "amount_missing": 1017,
+          "turnover_missing": 1017,
+          "corporate_action_unknown": 0,
+          "texts": 1,
+          "verified_texts": 1,
+          "sources": {
+            "cninfo_announcement": 1
+          }
+        },
+        "600519": {
+          "bars": 1025,
+          "first": "2022-09-26",
+          "last": "2026-12-18",
+          "missing_dates": [],
+          "amount_missing": 1025,
+          "turnover_missing": 1025,
+          "corporate_action_unknown": 0,
+          "texts": 3,
+          "verified_texts": 3,
+          "sources": {
+            "sina_news": 1,
+            "cninfo_announcement": 1,
+            "thepaper_news": 1
+          }
+        },
+        "benchmark": {
+          "bars": 21,
+          "first": "2026-11-18",
+          "last": "2026-12-16",
+          "missing_dates": [
+            "2026-08-17",
+            "2026-08-18",
+            "2026-08-19",
+            "2026-08-20",
+            "2026-08-21",
+            "2026-08-24",
+            "2026-08-25",
+            "2026-08-26",
+            "2026-08-27",
+            "2026-08-28",
+            "2026-08-31",
+            "2026-09-01",
+            "2026-09-02",
+            "2026-09-03",
+            "2026-09-04",
+            "2026-09-07",
+            "2026-09-08",
+            "2026-09-09",
+            "2026-09-10",
+            "2026-09-11",
+            "2026-09-14",
+            "2026-09-15",
+            "2026-09-16",
+            "2026-09-17",
+            "2026-09-18",
+            "2026-09-21",
+            "2026-09-22",
+            "2026-09-23",
+            "2026-09-24",
+            "2026-09-28",
+            "2026-09-29",
+            "2026-09-30",
+            "2026-10-08",
+            "2026-10-09",
+            "2026-10-12",
+            "2026-10-13",
+            "2026-10-14",
+            "2026-10-15",
+            "2026-10-16",
+            "2026-10-19",
+            "2026-10-20",
+            "2026-10-21",
+            "2026-10-22",
+            "2026-10-23",
+            "2026-10-26",
+            "2026-10-27",
+            "2026-10-28",
+            "2026-10-29",
+            "2026-10-30",
+            "2026-11-02",
+            "2026-11-03",
+            "2026-11-04",
+            "2026-11-05",
+            "2026-11-06",
+            "2026-11-09",
+            "2026-11-10",
+            "2026-11-11",
+            "2026-11-12",
+            "2026-11-13",
+            "2026-11-16",
+            "2026-11-17"
+          ],
+          "amount_missing": 21,
+          "turnover_missing": 21,
+          "corporate_action_unknown": 21,
+          "texts": 0,
+          "verified_texts": 0,
+          "sources": {}
+        }
+      }
+    }
+  ],
+  "jobs": [
+    {
+      "status": {
+        "id": "2efc0aac9db191b05bbe002bbf0576c0",
+        "status": "completed",
+        "config": {
+          "anchor_dates": [
+            "2026-12-16"
+          ],
+          "codes": [
+            "600519"
+          ],
+          "dataset_id": "a473457e7548027ec57c39bbe491ad66",
+          "device": "cpu",
+          "limit_per_stock": 10,
+          "lookback": 14,
+          "seed": 91000,
+          "stride": 1,
+          "tasks": [
+            [
+              "600519",
+              "2026-12-16"
+            ]
+          ],
+          "use_llm": false
+        },
+        "total": 1,
+        "completed": 1,
+        "failures": []
+      },
+      "samples": [
+        {
+          "id": "1e3e02784f28ad23e09b9662cbc04db7",
+          "code": "600519",
+          "anchor_ts": "2026-12-16T15:30:00+08:00",
+          "events": [
+            {
+              "type": "dividend",
+              "sentiment": 0.5,
+              "source": "cninfo_announcement",
+              "quote": "A股每股现金红利25.60元（含税）",
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-12/1225720858.PDF#page=1",
+              "published_at": "2026-12-12T00:00:00+08:00",
+              "effective_weight": 0.09691135529300457
+            }
+          ],
+          "model": {
+            "anchor_close": 1514.02,
+            "calendar": "future_weekday_conditioning",
+            "device": "cpu",
+            "elapsed_seconds": 315.3899999999994,
+            "input_hash": "090bcba9955045f75836addcb4f1bd034686c6382118a9d2e5e9e9ba44bd9bb9",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "original_input_hash": "35db141eea884679f9be9a295353949ecc5e7fc22bd4498dd89bbad8a3096e03",
+            "original_path_hash": "4f7cf7d7ca49fde9a1c9c27b72ec98e1c0ebb004538e9fd6ddf46f51d3802d03",
+            "peak_gpu_mib": null,
+            "precision": "fp32",
+            "reused_from_forecast": "89f2950b58721c7e8ddb5ee5adef8dd7",
+            "seed": 91000,
+            "steps": 32,
+            "unit": "CNY/shares"
+          },
+          "path_hash": "4f7cf7d7ca49fde9a1c9c27b72ec98e1c0ebb004538e9fd6ddf46f51d3802d03",
+          "input_hash": "69a22b26e0ba386f3750f35a2b47271393dfeac66c063a2d860e11f18ec387df",
+          "horizons": {
+            "1": {
+              "p0": 0.3268746291439656,
+              "p": 0.33889752175530924,
+              "news_pp": 1.202289261134365,
+              "S": 0.5,
+              "I": 0.0923635402646414,
+              "D": 0.0
+            },
+            "20": {
+              "p0": 0.4679191434689129,
+              "p": 0.47763645630336254,
+              "news_pp": 0.9717312834449654,
+              "S": 0.5,
+              "I": 0.0923635402646414,
+              "D": 0.0
+            },
+            "3": {
+              "p0": 0.3725620024844777,
+              "p": 0.3828561576590648,
+              "news_pp": 1.0294155174587094,
+              "S": 0.5,
+              "I": 0.0923635402646414,
+              "D": 0.0
+            },
+            "5": {
+              "p0": 0.4017359385279933,
+              "p": 0.41215211060307716,
+              "news_pp": 1.0416172075083885,
+              "S": 0.5,
+              "I": 0.0923635402646414,
+              "D": 0.0
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                1514.02,
+                1512.0
+              ],
+              "actual_return": -0.0013341963778549237,
+              "label": 0,
+              "target_ts": "2026-12-17T15:00:00+08:00"
+            },
+            "20": {
+              "reason": "target_session_unavailable"
+            },
+            "3": {
+              "reason": "target_session_unavailable"
+            },
+            "5": {
+              "reason": "target_session_unavailable"
+            }
+          }
+        }
+      ],
+      "metrics": {
+        "mode": "historical_replay",
+        "batch_id": "2efc0aac9db191b05bbe002bbf0576c0",
+        "sample_count": 1,
+        "horizons": {
+          "1": {
+            "horizon": 1,
+            "sample_count": 1,
+            "unique_dates": 1,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.106847,
+                "auc": null,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.326875,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.326875,
+                    "observed_rate": 0.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 1.0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.114852,
+                "auc": null,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.338898,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.338898,
+                    "observed_rate": 0.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 1.0,
+                "precision": null,
+                "recall": null,
+                "f1": 0.0
+              },
+              "news_coverage": 1.0,
+              "median_return_mae": 0.004533383178698558,
+              "interval_coverage": 1.0
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          },
+          "3": {
+            "horizon": 3,
+            "sample_count": 0,
+            "unique_dates": 0,
+            "folds": [],
+            "descriptive_exploratory": {},
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {
+              "target_session_unavailable": 1
+            }
+          },
+          "5": {
+            "horizon": 5,
+            "sample_count": 0,
+            "unique_dates": 0,
+            "folds": [],
+            "descriptive_exploratory": {},
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {
+              "target_session_unavailable": 1
+            }
+          },
+          "20": {
+            "horizon": 20,
+            "sample_count": 0,
+            "unique_dates": 0,
+            "folds": [],
+            "descriptive_exploratory": {},
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {
+              "target_session_unavailable": 1
+            }
+          }
+        }
+      }
+    },
+    {
+      "status": {
+        "id": "55fd6435dff11c79c591a06041e0820d",
+        "status": "completed",
+        "config": {
+          "anchor_dates": [
+            "2026-11-02"
+          ],
+          "codes": [
+            "600519"
+          ],
+          "dataset_id": "a473457e7548027ec57c39bbe491ad66",
+          "device": "cpu",
+          "limit_per_stock": 10,
+          "lookback": 14,
+          "seed": 91000,
+          "stride": 1,
+          "tasks": [
+            [
+              "600519",
+              "2026-11-02"
+            ]
+          ],
+          "use_llm": false
+        },
+        "total": 1,
+        "completed": 1,
+        "failures": []
+      },
+      "samples": [
+        {
+          "id": "c5626419314ec938c97bff983de6e89f",
+          "code": "600519",
+          "anchor_ts": "2026-11-02T15:30:00+08:00",
+          "events": [
+            {
+              "type": "earnings",
+              "sentiment": 1,
+              "source": "sina_news",
+              "quote": "贵州茅台：2026年第三季度归属于上市公司股东的净利润同比增长3.78%",
+              "url": "https://finance.sina.com.cn/stock/relnews/cn/2026-10-30/doc-iniwziin5470581.shtml",
+              "published_at": "2026-10-30T00:00:00+08:00",
+              "effective_weight": 0.050751159006151084
+            }
+          ],
+          "model": {
+            "anchor_close": 1439.1,
+            "calendar": "future_weekday_conditioning",
+            "device": "cpu",
+            "elapsed_seconds": 312.9689999999973,
+            "input_hash": "ae63cc011be56a931e47ba8ff5cc6128758aecbcb9f1bbf6c673f458b212d22f",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": null,
+            "precision": "fp32",
+            "seed": 91000,
+            "steps": 32,
+            "unit": "CNY/shares"
+          },
+          "path_hash": "e665c7489480a79281893434f2fd4099a2f8370243bc008491c78e038711a5af",
+          "input_hash": "c2f6dcf078064e1cb095a5171df8bc38fafb9b1e1ee1125513a18919bdca9d06",
+          "horizons": {
+            "1": {
+              "p0": 0.3185986242359985,
+              "p": 0.33069445845445117,
+              "news_pp": 1.2095834218452672,
+              "S": 1.0,
+              "I": 0.04948483175482178,
+              "D": 0.0
+            },
+            "20": {
+              "p0": 0.42594216216025366,
+              "p": 0.4364855112884255,
+              "news_pp": 1.0543349128171842,
+              "S": 1.0,
+              "I": 0.04948483175482178,
+              "D": 0.0
+            },
+            "3": {
+              "p0": 0.429506865640688,
+              "p": 0.4411482235664179,
+              "news_pp": 1.16413579257299,
+              "S": 1.0,
+              "I": 0.04948483175482178,
+              "D": 0.0
+            },
+            "5": {
+              "p0": 0.4138431737542362,
+              "p": 0.42499476478384124,
+              "news_pp": 1.1151591029605057,
+              "S": 1.0,
+              "I": 0.04948483175482178,
+              "D": 0.0
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                1439.1,
+                1480.0
+              ],
+              "actual_return": 0.02842054061566257,
+              "label": 1,
+              "target_ts": "2026-11-03T15:00:00+08:00"
+            },
+            "20": {
+              "actual_closes": [
+                1439.1,
+                1480.0,
+                1446.44,
+                1452.0,
+                1453.0,
+                1444.99,
+                1439.0,
+                1402.3,
+                1410.27,
+                1435.26,
+                1453.9,
+                1457.7,
+                1442.66,
+                1460.21,
+                1485.75,
+                1439.0,
+                1460.0,
+                1474.84,
+                1469.0,
+                1472.36,
+                1465.5
+              ],
+              "actual_return": 0.01834479883260376,
+              "label": 1,
+              "target_ts": "2026-11-30T15:00:00+08:00"
+            },
+            "3": {
+              "actual_closes": [
+                1439.1,
+                1480.0,
+                1446.44,
+                1452.0
+              ],
+              "actual_return": 0.008963935793204092,
+              "label": 1,
+              "target_ts": "2026-11-05T15:00:00+08:00"
+            },
+            "5": {
+              "actual_closes": [
+                1439.1,
+                1480.0,
+                1446.44,
+                1452.0,
+                1453.0,
+                1444.99
+              ],
+              "actual_return": 0.00409283580015285,
+              "label": 1,
+              "target_ts": "2026-11-09T15:00:00+08:00"
+            }
+          }
+        }
+      ],
+      "metrics": {
+        "mode": "historical_replay",
+        "batch_id": "55fd6435dff11c79c591a06041e0820d",
+        "sample_count": 1,
+        "horizons": {
+          "1": {
+            "horizon": 1,
+            "sample_count": 1,
+            "unique_dates": 1,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.464308,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.681401,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.318599,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.44797,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.669306,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.330694,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 1.0,
+              "median_return_mae": 0.034713455308701624,
+              "interval_coverage": 0.0
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          },
+          "3": {
+            "horizon": 3,
+            "sample_count": 1,
+            "unique_dates": 1,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.325462,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.570493,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.429507,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.312315,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.558852,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.441148,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 1.0,
+              "median_return_mae": 0.02580753507109268,
+              "interval_coverage": 1.0
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          },
+          "5": {
+            "horizon": 5,
+            "sample_count": 1,
+            "unique_dates": 1,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.34358,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.586157,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.413843,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.330631,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.575005,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.424995,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 1.0,
+              "median_return_mae": 0.01769354616034524,
+              "interval_coverage": 1.0
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          },
+          "20": {
+            "horizon": 20,
+            "sample_count": 1,
+            "unique_dates": 1,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.329542,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.574058,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.425942,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.317549,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.563514,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.436486,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 1.0,
+              "median_return_mae": 0.06418045013373275,
+              "interval_coverage": 1.0
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          }
+        }
+      }
+    },
+    {
+      "status": {
+        "id": "1201366ac9659621fb51264b6c4a3704",
+        "status": "completed",
+        "config": {
+          "anchor_dates": [
+            "2026-10-22"
+          ],
+          "codes": [
+            "300750"
+          ],
+          "dataset_id": "a473457e7548027ec57c39bbe491ad66",
+          "device": "cpu",
+          "limit_per_stock": 10,
+          "lookback": 14,
+          "seed": 91000,
+          "stride": 1,
+          "tasks": [
+            [
+              "300750",
+              "2026-10-22"
+            ]
+          ],
+          "use_llm": false
+        },
+        "total": 1,
+        "completed": 1,
+        "failures": []
+      },
+      "samples": [
+        {
+          "id": "1b2b7379b570fb0bfd50a91b94946f96",
+          "code": "300750",
+          "anchor_ts": "2026-10-22T15:30:00+08:00",
+          "events": [
+            {
+              "type": "earnings",
+              "sentiment": 1,
+              "source": "cninfo_announcement",
+              "quote": "归属于上市公司股东的净利润 212.5 亿元，同比增长 14.5%",
+              "url": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613436.PDF#page=1",
+              "published_at": "2026-10-21T00:00:00+08:00",
+              "effective_weight": 0.27974823423055023
+            }
+          ],
+          "model": {
+            "anchor_close": 220.41,
+            "calendar": "future_weekday_conditioning",
+            "device": "cpu",
+            "elapsed_seconds": 316.17199999999866,
+            "input_hash": "9da4bffe09af36b986f23c2f1b2891545829bb941e6f72cf7fbac18097e2ad56",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": null,
+            "precision": "fp32",
+            "seed": 91000,
+            "steps": 32,
+            "unit": "CNY/shares"
+          },
+          "path_hash": "f66ba0181ac2044c8f4871e86e3e0957c0cdd6047e1bf566c72c7d87eeb69654",
+          "input_hash": "a1e2c68b6607951821e79754a9deddbc4bb73aecad0eeb145761d4dfa7254e09",
+          "horizons": {
+            "1": {
+              "p0": 0.3842028692372116,
+              "p": 0.4311730553150691,
+              "news_pp": 4.697018607785752,
+              "S": 1.0,
+              "I": 0.24402595411400385,
+              "D": 0.0
+            },
+            "20": {
+              "p0": 0.5421462055830923,
+              "p": 0.5825282898585437,
+              "news_pp": 4.038208427545131,
+              "S": 1.0,
+              "I": 0.24402595411400385,
+              "D": 0.0
+            },
+            "3": {
+              "p0": 0.4270097146850216,
+              "p": 0.47303404590953263,
+              "news_pp": 4.602433122451105,
+              "S": 1.0,
+              "I": 0.24402595411400385,
+              "D": 0.0
+            },
+            "5": {
+              "p0": 0.42194395381450106,
+              "p": 0.4668317745625047,
+              "news_pp": 4.488782074800363,
+              "S": 1.0,
+              "I": 0.24402595411400385,
+              "D": 0.0
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                220.41,
+                237.6
+              ],
+              "actual_return": 0.0779910167415272,
+              "label": 1,
+              "target_ts": "2026-10-23T15:00:00+08:00"
+            },
+            "20": {
+              "actual_closes": [
+                220.41,
+                237.6,
+                238.0,
+                233.0,
+                229.14,
+                229.07,
+                232.92,
+                240.19,
+                249.32,
+                252.88,
+                264.06,
+                254.22,
+                248.64,
+                249.95,
+                246.66,
+                240.0,
+                237.7,
+                240.5,
+                238.5,
+                241.01,
+                234.58
+              ],
+              "actual_return": 0.06428927907082271,
+              "label": 1,
+              "target_ts": "2026-11-19T15:00:00+08:00"
+            },
+            "3": {
+              "actual_closes": [
+                220.41,
+                237.6,
+                238.0,
+                233.0
+              ],
+              "actual_return": 0.05712082028946064,
+              "label": 1,
+              "target_ts": "2026-10-27T15:00:00+08:00"
+            },
+            "5": {
+              "actual_closes": [
+                220.41,
+                237.6,
+                238.0,
+                233.0,
+                229.14,
+                229.07
+              ],
+              "actual_return": 0.03929041332062977,
+              "label": 1,
+              "target_ts": "2026-10-29T15:00:00+08:00"
+            }
+          }
+        }
+      ],
+      "metrics": {
+        "mode": "historical_replay",
+        "batch_id": "1201366ac9659621fb51264b6c4a3704",
+        "sample_count": 1,
+        "horizons": {
+          "1": {
+            "horizon": 1,
+            "sample_count": 1,
+            "unique_dates": 1,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.379206,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.615797,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.384203,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.323564,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.568827,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.431173,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 1.0,
+              "median_return_mae": 0.09441404922836938,
+              "interval_coverage": 0.0
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          },
+          "3": {
+            "horizon": 3,
+            "sample_count": 1,
+            "unique_dates": 1,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.328318,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.57299,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.42701,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.277693,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.526966,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.473034,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 1.0,
+              "median_return_mae": 0.08428422662494528,
+              "interval_coverage": 0.0
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          },
+          "5": {
+            "horizon": 5,
+            "sample_count": 1,
+            "unique_dates": 1,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.334149,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.578056,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.421944,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.284268,
+                "auc": null,
+                "balanced_accuracy": 0.0,
+                "ece_10_bins": 0.533168,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.466832,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 0.0,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 1.0,
+              "median_return_mae": 0.0754257411321112,
+              "interval_coverage": 1.0
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          },
+          "20": {
+            "horizon": 20,
+            "sample_count": 1,
+            "unique_dates": 1,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.20963,
+                "auc": null,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.457854,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.542146,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 1.0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "rule": {
+                "brier": 0.174283,
+                "auc": null,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.417472,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.582528,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 1,
+                "accuracy": 1.0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "news_coverage": 1.0,
+              "median_return_mae": 0.04536696344413582,
+              "interval_coverage": 1.0
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          }
+        }
+      }
+    },
+    {
+      "status": {
+        "id": "5febffc74bee2d114c7dee92f984127e",
+        "status": "running",
+        "config": {
+          "anchor_pairs": [
+            [
+              "600519",
+              "2026-08-17"
+            ],
+            [
+              "600519",
+              "2026-10-22"
+            ],
+            [
+              "600519",
+              "2026-11-02"
+            ],
+            [
+              "600519",
+              "2026-11-12"
+            ],
+            [
+              "600519",
+              "2026-12-16"
+            ],
+            [
+              "300750",
+              "2026-08-17"
+            ],
+            [
+              "300750",
+              "2026-10-22"
+            ],
+            [
+              "300750",
+              "2026-11-02"
+            ],
+            [
+              "300750",
+              "2026-11-12"
+            ]
+          ],
+          "dataset_id": "a473457e7548027ec57c39bbe491ad66",
+          "device": "cpu",
+          "limit_per_stock": 10,
+          "lookback": 14,
+          "seed": 91000,
+          "stride": 1,
+          "tasks": [
+            [
+              "300750",
+              "2026-08-17"
+            ],
+            [
+              "300750",
+              "2026-10-22"
+            ],
+            [
+              "300750",
+              "2026-11-02"
+            ],
+            [
+              "300750",
+              "2026-11-12"
+            ],
+            [
+              "600519",
+              "2026-08-17"
+            ],
+            [
+              "600519",
+              "2026-10-22"
+            ],
+            [
+              "600519",
+              "2026-11-02"
+            ],
+            [
+              "600519",
+              "2026-11-12"
+            ],
+            [
+              "600519",
+              "2026-12-16"
+            ]
+          ],
+          "use_llm": false
+        },
+        "total": 9,
+        "completed": 2,
+        "failures": []
+      },
+      "samples": [
+        {
+          "id": "412cee943a757836daae9f9738fbed1e",
+          "code": "300750",
+          "anchor_ts": "2026-08-17T15:30:00+08:00",
+          "events": [],
+          "model": {
+            "anchor_close": 399.98,
+            "calendar": "future_weekday_conditioning",
+            "device": "cpu",
+            "elapsed_seconds": 309.6100000000006,
+            "input_hash": "8b79e1cb8e0d114ee5fc19699007f4a6e7ee4f54b77c53e868ba27f926e16f35",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": null,
+            "precision": "fp32",
+            "seed": 91000,
+            "steps": 32,
+            "unit": "CNY/shares"
+          },
+          "path_hash": "1d22c6adc975d0461201bbd1b661b2db2598b24bc5edf0e4fa4a7362c34729e1",
+          "input_hash": "0cf1be9cf46651917c685b752bbb8075f56ebdd755531a942c8e328dbd0bd67d",
+          "horizons": {
+            "1": {
+              "p0": 0.2313360908154133,
+              "p": 0.2313360908154133,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            },
+            "20": {
+              "p0": 0.48744652770996033,
+              "p": 0.48744652770996033,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            },
+            "3": {
+              "p0": 0.384124872559562,
+              "p": 0.384124872559562,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            },
+            "5": {
+              "p0": 0.46549023191202454,
+              "p": 0.46549023191202454,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                399.98,
+                396.26
+              ],
+              "actual_return": -0.009300465023251214,
+              "label": 0,
+              "target_ts": "2026-08-18T15:00:00+08:00"
+            },
+            "20": {
+              "actual_closes": [
+                399.98,
+                396.26,
+                389.0,
+                385.0,
+                391.15,
+                387.89,
+                376.73,
+                379.0,
+                373.0,
+                368.5,
+                363.55,
+                358.1,
+                348.29,
+                349.5,
+                351.0,
+                348.2,
+                335.49,
+                336.84,
+                338.06,
+                330.51,
+                337.11
+              ],
+              "actual_return": -0.15718285914295715,
+              "label": 0,
+              "target_ts": "2026-09-14T15:00:00+08:00"
+            },
+            "3": {
+              "actual_closes": [
+                399.98,
+                396.26,
+                389.0,
+                385.0
+              ],
+              "actual_return": -0.0374518725936297,
+              "label": 0,
+              "target_ts": "2026-08-20T15:00:00+08:00"
+            },
+            "5": {
+              "actual_closes": [
+                399.98,
+                396.26,
+                389.0,
+                385.0,
+                391.15,
+                387.89
+              ],
+              "actual_return": -0.030226511325566308,
+              "label": 0,
+              "target_ts": "2026-08-24T15:00:00+08:00"
+            }
+          }
+        },
+        {
+          "id": "c5e184e5708c55a9ca66bb31ea5caf2e",
+          "code": "300750",
+          "anchor_ts": "2026-10-22T15:30:00+08:00",
+          "events": [
+            {
+              "type": "earnings",
+              "sentiment": 1,
+              "source": "cninfo_announcement",
+              "quote": "归属于上市公司股东的净利润 212.5 亿元，同比增长 14.5%",
+              "url": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613436.PDF#page=1",
+              "published_at": "2026-10-21T00:00:00+08:00",
+              "effective_weight": 0.27974823423055023
+            }
+          ],
+          "model": {
+            "anchor_close": 220.41,
+            "calendar": "future_weekday_conditioning",
+            "device": "cpu",
+            "elapsed_seconds": 316.17199999999866,
+            "input_hash": "9da4bffe09af36b986f23c2f1b2891545829bb941e6f72cf7fbac18097e2ad56",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": null,
+            "precision": "fp32",
+            "seed": 91000,
+            "steps": 32,
+            "unit": "CNY/shares"
+          },
+          "path_hash": "f66ba0181ac2044c8f4871e86e3e0957c0cdd6047e1bf566c72c7d87eeb69654",
+          "input_hash": "a1e2c68b6607951821e79754a9deddbc4bb73aecad0eeb145761d4dfa7254e09",
+          "horizons": {
+            "1": {
+              "p0": 0.3842028692372116,
+              "p": 0.4311730553150691,
+              "news_pp": 4.697018607785752,
+              "S": 1.0,
+              "I": 0.24402595411400385,
+              "D": 0.0
+            },
+            "20": {
+              "p0": 0.5421462055830923,
+              "p": 0.5825282898585437,
+              "news_pp": 4.038208427545131,
+              "S": 1.0,
+              "I": 0.24402595411400385,
+              "D": 0.0
+            },
+            "3": {
+              "p0": 0.4270097146850216,
+              "p": 0.47303404590953263,
+              "news_pp": 4.602433122451105,
+              "S": 1.0,
+              "I": 0.24402595411400385,
+              "D": 0.0
+            },
+            "5": {
+              "p0": 0.42194395381450106,
+              "p": 0.4668317745625047,
+              "news_pp": 4.488782074800363,
+              "S": 1.0,
+              "I": 0.24402595411400385,
+              "D": 0.0
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                220.41,
+                237.6
+              ],
+              "actual_return": 0.0779910167415272,
+              "label": 1,
+              "target_ts": "2026-10-23T15:00:00+08:00"
+            },
+            "20": {
+              "actual_closes": [
+                220.41,
+                237.6,
+                238.0,
+                233.0,
+                229.14,
+                229.07,
+                232.92,
+                240.19,
+                249.32,
+                252.88,
+                264.06,
+                254.22,
+                248.64,
+                249.95,
+                246.66,
+                240.0,
+                237.7,
+                240.5,
+                238.5,
+                241.01,
+                234.58
+              ],
+              "actual_return": 0.06428927907082271,
+              "label": 1,
+              "target_ts": "2026-11-19T15:00:00+08:00"
+            },
+            "3": {
+              "actual_closes": [
+                220.41,
+                237.6,
+                238.0,
+                233.0
+              ],
+              "actual_return": 0.05712082028946064,
+              "label": 1,
+              "target_ts": "2026-10-27T15:00:00+08:00"
+            },
+            "5": {
+              "actual_closes": [
+                220.41,
+                237.6,
+                238.0,
+                233.0,
+                229.14,
+                229.07
+              ],
+              "actual_return": 0.03929041332062977,
+              "label": 1,
+              "target_ts": "2026-10-29T15:00:00+08:00"
+            }
+          }
+        }
+      ],
+      "metrics": {
+        "mode": "historical_replay",
+        "batch_id": "5febffc74bee2d114c7dee92f984127e",
+        "sample_count": 2,
+        "horizons": {
+          "1": {
+            "horizon": 1,
+            "sample_count": 2,
+            "unique_dates": 2,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.216361,
+                "auc": 1.0,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.423567,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.231336,
+                    "observed_rate": 0.0
+                  },
+                  {
+                    "count": 1,
+                    "mean_probability": 0.384203,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 2,
+                "accuracy": 0.5,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.18854,
+                "auc": 1.0,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.400082,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.231336,
+                    "observed_rate": 0.0
+                  },
+                  {
+                    "count": 1,
+                    "mean_probability": 0.431173,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 2,
+                "accuracy": 0.5,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 0.5,
+              "median_return_mae": 0.05653140161222919,
+              "interval_coverage": 0.5
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          },
+          "3": {
+            "horizon": 3,
+            "sample_count": 2,
+            "unique_dates": 2,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.237935,
+                "auc": 1.0,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.478558,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.384125,
+                    "observed_rate": 0.0
+                  },
+                  {
+                    "count": 1,
+                    "mean_probability": 0.42701,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 2,
+                "accuracy": 0.5,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.212623,
+                "auc": 1.0,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.455545,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.384125,
+                    "observed_rate": 0.0
+                  },
+                  {
+                    "count": 1,
+                    "mean_probability": 0.473034,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 2,
+                "accuracy": 0.5,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 0.5,
+              "median_return_mae": 0.04603619721731733,
+              "interval_coverage": 0.5
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          },
+          "5": {
+            "horizon": 5,
+            "sample_count": 2,
+            "unique_dates": 2,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.275415,
+                "auc": 0.0,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.056283,
+                "reliability_bins": [
+                  {
+                    "count": 2,
+                    "mean_probability": 0.443717,
+                    "observed_rate": 0.5
+                  }
+                ],
+                "n": 2,
+                "accuracy": 0.5,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.250475,
+                "auc": 1.0,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.033839,
+                "reliability_bins": [
+                  {
+                    "count": 2,
+                    "mean_probability": 0.466161,
+                    "observed_rate": 0.5
+                  }
+                ],
+                "n": 2,
+                "accuracy": 0.5,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 0.5,
+              "median_return_mae": 0.04559488486236701,
+              "interval_coverage": 1.0
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          },
+          "20": {
+            "horizon": 20,
+            "sample_count": 2,
+            "unique_dates": 2,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.223617,
+                "auc": 1.0,
+                "balanced_accuracy": 1.0,
+                "ece_10_bins": 0.47265,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.487447,
+                    "observed_rate": 0.0
+                  },
+                  {
+                    "count": 1,
+                    "mean_probability": 0.542146,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 2,
+                "accuracy": 1.0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "rule": {
+                "brier": 0.205943,
+                "auc": 1.0,
+                "balanced_accuracy": 1.0,
+                "ece_10_bins": 0.452459,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.487447,
+                    "observed_rate": 0.0
+                  },
+                  {
+                    "count": 1,
+                    "mean_probability": 0.582528,
+                    "observed_rate": 1.0
+                  }
+                ],
+                "n": 2,
+                "accuracy": 1.0,
+                "precision": 1.0,
+                "recall": 1.0,
+                "f1": 1.0
+              },
+              "news_coverage": 0.5,
+              "median_return_mae": 0.09042527263117911,
+              "interval_coverage": 0.5
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          }
+        }
+      }
+    },
+    {
+      "status": {
+        "id": "6042a2c56fe0c5c737c738f2203171eb",
+        "status": "completed",
+        "config": {
+          "anchor_pairs": [
+            [
+              "600519",
+              "2026-08-17"
+            ],
+            [
+              "600519",
+              "2026-10-22"
+            ],
+            [
+              "600519",
+              "2026-11-02"
+            ],
+            [
+              "600519",
+              "2026-11-12"
+            ],
+            [
+              "600519",
+              "2026-12-16"
+            ],
+            [
+              "300750",
+              "2026-08-17"
+            ],
+            [
+              "300750",
+              "2026-10-22"
+            ],
+            [
+              "300750",
+              "2026-11-02"
+            ],
+            [
+              "300750",
+              "2026-11-12"
+            ]
+          ],
+          "dataset_id": "a473457e7548027ec57c39bbe491ad66",
+          "device": "cuda",
+          "limit_per_stock": 10,
+          "lookback": 14,
+          "seed": 91000,
+          "stride": 1,
+          "tasks": [
+            [
+              "300750",
+              "2026-08-17"
+            ],
+            [
+              "300750",
+              "2026-10-22"
+            ],
+            [
+              "300750",
+              "2026-11-02"
+            ],
+            [
+              "300750",
+              "2026-11-12"
+            ],
+            [
+              "600519",
+              "2026-08-17"
+            ],
+            [
+              "600519",
+              "2026-10-22"
+            ],
+            [
+              "600519",
+              "2026-11-02"
+            ],
+            [
+              "600519",
+              "2026-11-12"
+            ],
+            [
+              "600519",
+              "2026-12-16"
+            ]
+          ],
+          "use_llm": false
+        },
+        "total": 9,
+        "completed": 9,
+        "failures": []
+      },
+      "samples": [
+        {
+          "id": "2af913a731d0d56a7d5f81505779688a",
+          "code": "300750",
+          "anchor_ts": "2026-08-17T15:30:00+08:00",
+          "events": [],
+          "model": {
+            "anchor_close": 399.98,
+            "calendar": "future_weekday_conditioning",
+            "cuda_version": "11.8",
+            "device": "cuda",
+            "elapsed_seconds": 17.92199999999866,
+            "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+            "input_hash": "b5a86f4234769126a0885483c87cbc1b9569f465d9f26a2d2208f4809c0b541c",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": 1888.46728515625,
+            "precision": "fp16",
+            "seed": 91000,
+            "steps": 32,
+            "torch_version": "2.7.1+cu118",
+            "unit": "CNY/shares"
+          },
+          "path_hash": "1c0f6f12f879b021cbd611f2f65c1c2a21c185e21a719c7bc094e6b22ef0b254",
+          "input_hash": "2c12f3c56adfa15787741cc0ca93aff4fa5a1de0dabeef22a256eaefb9ac4693",
+          "horizons": {
+            "1": {
+              "p0": 0.23130754824609542,
+              "p": 0.23130754824609542,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            },
+            "20": {
+              "p0": 0.4874671672166788,
+              "p": 0.4874671672166788,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            },
+            "3": {
+              "p0": 0.3840956894206989,
+              "p": 0.3840956894206989,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            },
+            "5": {
+              "p0": 0.46547365672820706,
+              "p": 0.46547365672820706,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                399.98,
+                396.26
+              ],
+              "actual_return": -0.009300465023251214,
+              "label": 0,
+              "target_ts": "2026-08-18T15:00:00+08:00"
+            },
+            "20": {
+              "actual_closes": [
+                399.98,
+                396.26,
+                389.0,
+                385.0,
+                391.15,
+                387.89,
+                376.73,
+                379.0,
+                373.0,
+                368.5,
+                363.55,
+                358.1,
+                348.29,
+                349.5,
+                351.0,
+                348.2,
+                335.49,
+                336.84,
+                338.06,
+                330.51,
+                337.11
+              ],
+              "actual_return": -0.15718285914295715,
+              "label": 0,
+              "target_ts": "2026-09-14T15:00:00+08:00"
+            },
+            "3": {
+              "actual_closes": [
+                399.98,
+                396.26,
+                389.0,
+                385.0
+              ],
+              "actual_return": -0.0374518725936297,
+              "label": 0,
+              "target_ts": "2026-08-20T15:00:00+08:00"
+            },
+            "5": {
+              "actual_closes": [
+                399.98,
+                396.26,
+                389.0,
+                385.0,
+                391.15,
+                387.89
+              ],
+              "actual_return": -0.030226511325566308,
+              "label": 0,
+              "target_ts": "2026-08-24T15:00:00+08:00"
+            }
+          }
+        },
+        {
+          "id": "42b8e8801e91733f5bfff502367fc74c",
+          "code": "300750",
+          "anchor_ts": "2026-10-22T15:30:00+08:00",
+          "events": [
+            {
+              "type": "earnings",
+              "sentiment": 1,
+              "source": "cninfo_announcement",
+              "quote": "归属于上市公司股东的净利润 212.5 亿元，同比增长 14.5%",
+              "url": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613436.PDF#page=1",
+              "published_at": "2026-10-21T00:00:00+08:00",
+              "effective_weight": 0.27974823423055023
+            }
+          ],
+          "model": {
+            "anchor_close": 220.41,
+            "calendar": "future_weekday_conditioning",
+            "cuda_version": "11.8",
+            "device": "cuda",
+            "elapsed_seconds": 17.375,
+            "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+            "input_hash": "4ccb35d3636bf68bb59891ca274ad89d58fed39c1898a663f6703adb65116dfe",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": 1888.46728515625,
+            "precision": "fp16",
+            "seed": 91000,
+            "steps": 32,
+            "torch_version": "2.7.1+cu118",
+            "unit": "CNY/shares"
+          },
+          "path_hash": "5ce75143dcdffdbefbd1fa40c07fe612d7c15678d57623e1f003e299f22119bc",
+          "input_hash": "f04c536bb0098fef0a5a3df5dd404c584843f3c6490e856d4a70638fe47c67f9",
+          "horizons": {
+            "1": {
+              "p0": 0.3842000939952966,
+              "p": 0.43116895105031366,
+              "news_pp": 4.696885705501708,
+              "S": 1.0,
+              "I": 0.24402595411400385,
+              "D": 0.0
+            },
+            "20": {
+              "p0": 0.5421184646260624,
+              "p": 0.5825000773641096,
+              "news_pp": 4.038161273804719,
+              "S": 1.0,
+              "I": 0.24402595411400385,
+              "D": 0.0
+            },
+            "3": {
+              "p0": 0.4270005544357805,
+              "p": 0.47302584696803557,
+              "news_pp": 4.602529253225507,
+              "S": 1.0,
+              "I": 0.24402595411400385,
+              "D": 0.0
+            },
+            "5": {
+              "p0": 0.42191053750843394,
+              "p": 0.46679894928327564,
+              "news_pp": 4.48884117748417,
+              "S": 1.0,
+              "I": 0.24402595411400385,
+              "D": 0.0
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                220.41,
+                237.6
+              ],
+              "actual_return": 0.0779910167415272,
+              "label": 1,
+              "target_ts": "2026-10-23T15:00:00+08:00"
+            },
+            "20": {
+              "actual_closes": [
+                220.41,
+                237.6,
+                238.0,
+                233.0,
+                229.14,
+                229.07,
+                232.92,
+                240.19,
+                249.32,
+                252.88,
+                264.06,
+                254.22,
+                248.64,
+                249.95,
+                246.66,
+                240.0,
+                237.7,
+                240.5,
+                238.5,
+                241.01,
+                234.58
+              ],
+              "actual_return": 0.06428927907082271,
+              "label": 1,
+              "target_ts": "2026-11-19T15:00:00+08:00"
+            },
+            "3": {
+              "actual_closes": [
+                220.41,
+                237.6,
+                238.0,
+                233.0
+              ],
+              "actual_return": 0.05712082028946064,
+              "label": 1,
+              "target_ts": "2026-10-27T15:00:00+08:00"
+            },
+            "5": {
+              "actual_closes": [
+                220.41,
+                237.6,
+                238.0,
+                233.0,
+                229.14,
+                229.07
+              ],
+              "actual_return": 0.03929041332062977,
+              "label": 1,
+              "target_ts": "2026-10-29T15:00:00+08:00"
+            }
+          }
+        },
+        {
+          "id": "4b159e71e23e25b19f9cb78c1da7ae60",
+          "code": "300750",
+          "anchor_ts": "2026-11-02T15:30:00+08:00",
+          "events": [
+            {
+              "type": "earnings",
+              "sentiment": 1,
+              "source": "cninfo_announcement",
+              "quote": "归属于上市公司股东的净利润 212.5 亿元，同比增长 14.5%",
+              "url": "https://static.cninfo.com.cn/finalpage/2026-10-21/1225613436.PDF#page=1",
+              "published_at": "2026-10-21T00:00:00+08:00",
+              "effective_weight": 0.0017346587550930539
+            }
+          ],
+          "model": {
+            "anchor_close": 240.19,
+            "calendar": "future_weekday_conditioning",
+            "cuda_version": "11.8",
+            "device": "cuda",
+            "elapsed_seconds": 18.25,
+            "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+            "input_hash": "a474313c1e3488bf2f7bdf6905898993bfae140555480176f3905d3e678d9850",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": 1888.46728515625,
+            "precision": "fp16",
+            "seed": 91000,
+            "steps": 32,
+            "torch_version": "2.7.1+cu118",
+            "unit": "CNY/shares"
+          },
+          "path_hash": "b92f9a66a433d11ef6c5a4b81dfd764b97c95589f1af113406ca7a6c0d648a5c",
+          "input_hash": "373942d994e3e87cb3f1b7d7cd5a720d28ba5deb6370b86415d2f6449b97de69",
+          "horizons": {
+            "1": {
+              "p0": 0.3161070856029074,
+              "p": 0.3164635507332005,
+              "news_pp": 0.03564651302930821,
+              "S": 1.0,
+              "I": 0.0017331551041608287,
+              "D": 0.0
+            },
+            "20": {
+              "p0": 0.5660108225728406,
+              "p": 0.5662958092928988,
+              "news_pp": 0.028498672005816683,
+              "S": 1.0,
+              "I": 0.0017331551041608287,
+              "D": 0.0
+            },
+            "3": {
+              "p0": 0.47426129041245213,
+              "p": 0.47458647309381596,
+              "news_pp": 0.032518268136383366,
+              "S": 1.0,
+              "I": 0.0017331551041608287,
+              "D": 0.0
+            },
+            "5": {
+              "p0": 0.4677516153159858,
+              "p": 0.468073614188109,
+              "news_pp": 0.0321998872123197,
+              "S": 1.0,
+              "I": 0.0017331551041608287,
+              "D": 0.0
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                240.19,
+                249.32
+              ],
+              "actual_return": 0.038011574170448315,
+              "label": 1,
+              "target_ts": "2026-11-03T15:00:00+08:00"
+            },
+            "20": {
+              "actual_closes": [
+                240.19,
+                249.32,
+                252.88,
+                264.06,
+                254.22,
+                248.64,
+                249.95,
+                246.66,
+                240.0,
+                237.7,
+                240.5,
+                238.5,
+                241.01,
+                234.58,
+                227.78,
+                227.39,
+                227.37,
+                208.42,
+                204.22,
+                215.89,
+                218.8
+              ],
+              "actual_return": -0.08905449852200331,
+              "label": 0,
+              "target_ts": "2026-11-30T15:00:00+08:00"
+            },
+            "3": {
+              "actual_closes": [
+                240.19,
+                249.32,
+                252.88,
+                264.06
+              ],
+              "actual_return": 0.09937965777093138,
+              "label": 1,
+              "target_ts": "2026-11-05T15:00:00+08:00"
+            },
+            "5": {
+              "actual_closes": [
+                240.19,
+                249.32,
+                252.88,
+                264.06,
+                254.22,
+                248.64
+              ],
+              "actual_return": 0.03518048211832303,
+              "label": 1,
+              "target_ts": "2026-11-09T15:00:00+08:00"
+            }
+          }
+        },
+        {
+          "id": "c84c4d3e5a1a2502542efa9ee808def4",
+          "code": "300750",
+          "anchor_ts": "2026-11-12T15:30:00+08:00",
+          "events": [],
+          "model": {
+            "anchor_close": 240.0,
+            "calendar": "future_weekday_conditioning",
+            "cuda_version": "11.8",
+            "device": "cuda",
+            "elapsed_seconds": 17.0470000000023,
+            "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+            "input_hash": "434a94578f28b0188f202715dc0dd1bac548333254856aeee02bcf0713e2a78c",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": 1888.46728515625,
+            "precision": "fp16",
+            "seed": 91000,
+            "steps": 32,
+            "torch_version": "2.7.1+cu118",
+            "unit": "CNY/shares"
+          },
+          "path_hash": "9351afd326d1e777ab8f5f2e76d8fa36ee1a7336a429b8a40434ba61479071df",
+          "input_hash": "e4a6438473261dc9f6b7fbe3a344224d3930f0dd632cef02681e75fc3f3f6134",
+          "horizons": {
+            "1": {
+              "p0": 0.4023443634460534,
+              "p": 0.4023443634460534,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            },
+            "20": {
+              "p0": 0.5956689695331289,
+              "p": 0.5956689695331289,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            },
+            "3": {
+              "p0": 0.45039743504036667,
+              "p": 0.45039743504036667,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            },
+            "5": {
+              "p0": 0.48041746824596293,
+              "p": 0.48041746824596293,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                240.0,
+                237.7
+              ],
+              "actual_return": -0.009583333333333388,
+              "label": 0,
+              "target_ts": "2026-11-13T15:00:00+08:00"
+            },
+            "20": {
+              "reason": "missing_or_suspended_bar",
+              "target_ts": "2026-12-10T15:00:00+08:00"
+            },
+            "3": {
+              "actual_closes": [
+                240.0,
+                237.7,
+                240.5,
+                238.5
+              ],
+              "actual_return": -0.006249999999999978,
+              "label": 0,
+              "target_ts": "2026-11-17T15:00:00+08:00"
+            },
+            "5": {
+              "actual_closes": [
+                240.0,
+                237.7,
+                240.5,
+                238.5,
+                241.01,
+                234.58
+              ],
+              "actual_return": -0.02258333333333329,
+              "label": 0,
+              "target_ts": "2026-11-19T15:00:00+08:00"
+            }
+          }
+        },
+        {
+          "id": "d64461d965b89190007140fefbd0f354",
+          "code": "600519",
+          "anchor_ts": "2026-08-17T15:30:00+08:00",
+          "events": [
+            {
+              "type": "earnings",
+              "sentiment": -1,
+              "source": "thepaper_news",
+              "quote": "贵州茅台上半年净利下滑1.95%，i茅台收入超400亿元贡献四成营收",
+              "url": "https://www.thepaper.cn/newsDetail_forward_33785696",
+              "published_at": "2026-08-14T00:00:00+08:00",
+              "effective_weight": 0.050751159006151084
+            }
+          ],
+          "model": {
+            "anchor_close": 1293.09,
+            "calendar": "future_weekday_conditioning",
+            "cuda_version": "11.8",
+            "device": "cuda",
+            "elapsed_seconds": 17.46799999999712,
+            "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+            "input_hash": "f108a50af2d1e22f86cc72b60cc73b7b8b9bc1c5ef8243c4d71ac858bc3131b5",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": 1888.46728515625,
+            "precision": "fp16",
+            "seed": 91000,
+            "steps": 32,
+            "torch_version": "2.7.1+cu118",
+            "unit": "CNY/shares"
+          },
+          "path_hash": "67242732cd860b610620bfd8a38fd56ebce583c43d2656038c612ad25193e919",
+          "input_hash": "7a170ca55a3ce64a7492d50d6f8fabfb32364fd7909b36c0c7b80f98682b6176",
+          "horizons": {
+            "1": {
+              "p0": 0.2561553117779349,
+              "p": 0.24615316631104459,
+              "news_pp": -1.0002145466890293,
+              "S": -1.0,
+              "I": 0.04948483175482178,
+              "D": 0.0
+            },
+            "20": {
+              "p0": 0.3886260671785705,
+              "p": 0.3774761118092989,
+              "news_pp": -1.1149955369271602,
+              "S": -1.0,
+              "I": 0.04948483175482178,
+              "D": 0.0
+            },
+            "3": {
+              "p0": 0.28319827384344215,
+              "p": 0.27299827669962246,
+              "news_pp": -1.0199997143819695,
+              "S": -1.0,
+              "I": 0.04948483175482178,
+              "D": 0.0
+            },
+            "5": {
+              "p0": 0.34211992636471317,
+              "p": 0.33098438579686446,
+              "news_pp": -1.1135540567848712,
+              "S": -1.0,
+              "I": 0.04948483175482178,
+              "D": 0.0
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                1293.09,
+                1297.99
+              ],
+              "actual_return": 0.0037893727428099933,
+              "label": 1,
+              "target_ts": "2026-08-18T15:00:00+08:00"
+            },
+            "20": {
+              "actual_closes": [
+                1293.09,
+                1297.99,
+                1307.88,
+                1291.5,
+                1272.83,
+                1304.66,
+                1304.0,
+                1302.8,
+                1292.3,
+                1297.4,
+                1299.52,
+                1299.56,
+                1297.5,
+                1298.88,
+                1330.0,
+                1316.01,
+                1309.3,
+                1290.88,
+                1285.13,
+                1275.16,
+                1277.96
+              ],
+              "actual_return": -0.0117006550201455,
+              "label": 0,
+              "target_ts": "2026-09-14T15:00:00+08:00"
+            },
+            "3": {
+              "actual_closes": [
+                1293.09,
+                1297.99,
+                1307.88,
+                1291.5
+              ],
+              "actual_return": -0.0012296127879729557,
+              "label": 0,
+              "target_ts": "2026-08-20T15:00:00+08:00"
+            },
+            "5": {
+              "actual_closes": [
+                1293.09,
+                1297.99,
+                1307.88,
+                1291.5,
+                1272.83,
+                1304.66
+              ],
+              "actual_return": 0.008947559721287801,
+              "label": 1,
+              "target_ts": "2026-08-24T15:00:00+08:00"
+            }
+          }
+        },
+        {
+          "id": "2fcae89f5d58e347ec8a950c3985e502",
+          "code": "600519",
+          "anchor_ts": "2026-10-22T15:30:00+08:00",
+          "events": [],
+          "model": {
+            "anchor_close": 1318.49,
+            "calendar": "future_weekday_conditioning",
+            "cuda_version": "11.8",
+            "device": "cuda",
+            "elapsed_seconds": 17.7029999999977,
+            "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+            "input_hash": "c3c96a66a5218296293c93a34bb1cfbb4bb203b2dd8388bc7bd06700a951ccb6",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": 1888.46728515625,
+            "precision": "fp16",
+            "seed": 91000,
+            "steps": 32,
+            "torch_version": "2.7.1+cu118",
+            "unit": "CNY/shares"
+          },
+          "path_hash": "6617f5534a280c39231e72a0db30748cd3b0332810e963c8a74117045db7e955",
+          "input_hash": "58b4fcb49081edeefd5798fb3ba1ffb2626a78b8c52de732ea3abf40779b3b93",
+          "horizons": {
+            "1": {
+              "p0": 0.2900432879814544,
+              "p": 0.2900432879814544,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            },
+            "20": {
+              "p0": 0.3825914433561559,
+              "p": 0.3825914433561559,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            },
+            "3": {
+              "p0": 0.32104558979107073,
+              "p": 0.32104558979107073,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            },
+            "5": {
+              "p0": 0.3162063236382741,
+              "p": 0.3162063236382741,
+              "news_pp": 0.0,
+              "S": null,
+              "I": -0.0,
+              "D": null
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                1318.49,
+                1335.0
+              ],
+              "actual_return": 0.012521900052332668,
+              "label": 1,
+              "target_ts": "2026-10-23T15:00:00+08:00"
+            },
+            "20": {
+              "actual_closes": [
+                1318.49,
+                1335.0,
+                1349.98,
+                1355.9,
+                1330.75,
+                1354.0,
+                1392.05,
+                1439.1,
+                1480.0,
+                1446.44,
+                1452.0,
+                1453.0,
+                1444.99,
+                1439.0,
+                1402.3,
+                1410.27,
+                1435.26,
+                1453.9,
+                1457.7,
+                1442.66,
+                1460.21
+              ],
+              "actual_return": 0.10748659451342069,
+              "label": 1,
+              "target_ts": "2026-11-19T15:00:00+08:00"
+            },
+            "3": {
+              "actual_closes": [
+                1318.49,
+                1335.0,
+                1349.98,
+                1355.9
+              ],
+              "actual_return": 0.028373366502590036,
+              "label": 1,
+              "target_ts": "2026-10-27T15:00:00+08:00"
+            },
+            "5": {
+              "actual_closes": [
+                1318.49,
+                1335.0,
+                1349.98,
+                1355.9,
+                1330.75,
+                1354.0
+              ],
+              "actual_return": 0.026932324098021265,
+              "label": 1,
+              "target_ts": "2026-10-29T15:00:00+08:00"
+            }
+          }
+        },
+        {
+          "id": "303e59788503df7abc0994e026822803",
+          "code": "600519",
+          "anchor_ts": "2026-11-02T15:30:00+08:00",
+          "events": [
+            {
+              "type": "earnings",
+              "sentiment": 1,
+              "source": "sina_news",
+              "quote": "贵州茅台：2026年第三季度归属于上市公司股东的净利润同比增长3.78%",
+              "url": "https://finance.sina.com.cn/stock/relnews/cn/2026-10-30/doc-iniwziin5470581.shtml",
+              "published_at": "2026-10-30T00:00:00+08:00",
+              "effective_weight": 0.050751159006151084
+            }
+          ],
+          "model": {
+            "anchor_close": 1439.1,
+            "calendar": "future_weekday_conditioning",
+            "cuda_version": "11.8",
+            "device": "cuda",
+            "elapsed_seconds": 17.32800000000134,
+            "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+            "input_hash": "0f7b000a4112b95ff46cf56a04a0e1e7e3aaf2323aa4b894e9c2af2bcde30b80",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": 1888.46728515625,
+            "precision": "fp16",
+            "seed": 91000,
+            "steps": 32,
+            "torch_version": "2.7.1+cu118",
+            "unit": "CNY/shares"
+          },
+          "path_hash": "204367742c011c1836ee317b8659fb1bf42bd6eb0e86c7e294ccc1119ba79fbc",
+          "input_hash": "cd5314ead9903b180c890fa6467049680f5f2b10e71b365fdafeb54fc85f4dcc",
+          "horizons": {
+            "1": {
+              "p0": 0.31858824799237584,
+              "p": 0.33068359529159735,
+              "news_pp": 1.2095347299221515,
+              "S": 1.0,
+              "I": 0.04948483175482178,
+              "D": 0.0
+            },
+            "20": {
+              "p0": 0.4259377946491334,
+              "p": 0.4364810447107083,
+              "news_pp": 1.0543250061574916,
+              "S": 1.0,
+              "I": 0.04948483175482178,
+              "D": 0.0
+            },
+            "3": {
+              "p0": 0.42947524304118373,
+              "p": 0.44111672042848404,
+              "news_pp": 1.1641477387300314,
+              "S": 1.0,
+              "I": 0.04948483175482178,
+              "D": 0.0
+            },
+            "5": {
+              "p0": 0.4138088878809397,
+              "p": 0.4249603993848537,
+              "news_pp": 1.115151150391397,
+              "S": 1.0,
+              "I": 0.04948483175482178,
+              "D": 0.0
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                1439.1,
+                1480.0
+              ],
+              "actual_return": 0.02842054061566257,
+              "label": 1,
+              "target_ts": "2026-11-03T15:00:00+08:00"
+            },
+            "20": {
+              "actual_closes": [
+                1439.1,
+                1480.0,
+                1446.44,
+                1452.0,
+                1453.0,
+                1444.99,
+                1439.0,
+                1402.3,
+                1410.27,
+                1435.26,
+                1453.9,
+                1457.7,
+                1442.66,
+                1460.21,
+                1485.75,
+                1439.0,
+                1460.0,
+                1474.84,
+                1469.0,
+                1472.36,
+                1465.5
+              ],
+              "actual_return": 0.01834479883260376,
+              "label": 1,
+              "target_ts": "2026-11-30T15:00:00+08:00"
+            },
+            "3": {
+              "actual_closes": [
+                1439.1,
+                1480.0,
+                1446.44,
+                1452.0
+              ],
+              "actual_return": 0.008963935793204092,
+              "label": 1,
+              "target_ts": "2026-11-05T15:00:00+08:00"
+            },
+            "5": {
+              "actual_closes": [
+                1439.1,
+                1480.0,
+                1446.44,
+                1452.0,
+                1453.0,
+                1444.99
+              ],
+              "actual_return": 0.00409283580015285,
+              "label": 1,
+              "target_ts": "2026-11-09T15:00:00+08:00"
+            }
+          }
+        },
+        {
+          "id": "639a58090b6e5b4f9f75716db5a16609",
+          "code": "600519",
+          "anchor_ts": "2026-11-12T15:30:00+08:00",
+          "events": [
+            {
+              "type": "earnings",
+              "sentiment": 1,
+              "source": "sina_news",
+              "quote": "贵州茅台：2026年第三季度归属于上市公司股东的净利润同比增长3.78%",
+              "url": "https://finance.sina.com.cn/stock/relnews/cn/2026-10-30/doc-iniwziin5470581.shtml",
+              "published_at": "2026-10-30T00:00:00+08:00",
+              "effective_weight": 0.0004995504182688402
+            }
+          ],
+          "model": {
+            "anchor_close": 1410.27,
+            "calendar": "future_weekday_conditioning",
+            "cuda_version": "11.8",
+            "device": "cuda",
+            "elapsed_seconds": 17.51599999999962,
+            "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+            "input_hash": "6998978bb71d0ed1901f048f8c932b0d052f8fc7de1018db352dddb13255589b",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": 1888.46728515625,
+            "precision": "fp16",
+            "seed": 91000,
+            "steps": 32,
+            "torch_version": "2.7.1+cu118",
+            "unit": "CNY/shares"
+          },
+          "path_hash": "a19f410b0675399e89d406c5cd381cb867be4653de5b59964eec33b000493c0a",
+          "input_hash": "88310e5d038e9ffd26ea7e59620b5cf95ff1f1bc7c97b3386bf06bf0bb761d16",
+          "horizons": {
+            "1": {
+              "p0": 0.24201406952520493,
+              "p": 0.24212186087069051,
+              "news_pp": 0.010779134548558056,
+              "S": 1.0,
+              "I": 0.0004994256637332354,
+              "D": 0.0
+            },
+            "20": {
+              "p0": 0.39854586760154365,
+              "p": 0.39865618828401206,
+              "news_pp": 0.01103206824684122,
+              "S": 1.0,
+              "I": 0.0004994256637332354,
+              "D": 0.0
+            },
+            "3": {
+              "p0": 0.3599783521366344,
+              "p": 0.3600912972380675,
+              "news_pp": 0.011294510143305958,
+              "S": 1.0,
+              "I": 0.0004994256637332354,
+              "D": 0.0
+            },
+            "5": {
+              "p0": 0.33873341174359173,
+              "p": 0.3388460136621291,
+              "news_pp": 0.011260191853734725,
+              "S": 1.0,
+              "I": 0.0004994256637332354,
+              "D": 0.0
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                1410.27,
+                1435.26
+              ],
+              "actual_return": 0.017720011061711505,
+              "label": 1,
+              "target_ts": "2026-11-13T15:00:00+08:00"
+            },
+            "20": {
+              "actual_closes": [
+                1410.27,
+                1435.26,
+                1453.9,
+                1457.7,
+                1442.66,
+                1460.21,
+                1485.75,
+                1439.0,
+                1460.0,
+                1474.84,
+                1469.0,
+                1472.36,
+                1465.5,
+                1481.06,
+                1481.78,
+                1485.0,
+                1513.0,
+                1532.88,
+                1502.0,
+                1523.0,
+                1525.52
+              ],
+              "actual_return": 0.08172193977039854,
+              "label": 1,
+              "target_ts": "2026-12-10T15:00:00+08:00"
+            },
+            "3": {
+              "actual_closes": [
+                1410.27,
+                1435.26,
+                1453.9,
+                1457.7
+              ],
+              "actual_return": 0.03363185772937105,
+              "label": 1,
+              "target_ts": "2026-11-17T15:00:00+08:00"
+            },
+            "5": {
+              "actual_closes": [
+                1410.27,
+                1435.26,
+                1453.9,
+                1457.7,
+                1442.66,
+                1460.21
+              ],
+              "actual_return": 0.03541165876037922,
+              "label": 1,
+              "target_ts": "2026-11-19T15:00:00+08:00"
+            }
+          }
+        },
+        {
+          "id": "81806c29dec5ca1a259024ce88c115e7",
+          "code": "600519",
+          "anchor_ts": "2026-12-16T15:30:00+08:00",
+          "events": [
+            {
+              "type": "dividend",
+              "sentiment": 0.5,
+              "source": "cninfo_announcement",
+              "quote": "A股每股现金红利25.60元（含税）",
+              "url": "https://static.cninfo.com.cn/finalpage/2026-12-12/1225720858.PDF#page=1",
+              "published_at": "2026-12-12T00:00:00+08:00",
+              "effective_weight": 0.09691135529300457
+            }
+          ],
+          "model": {
+            "anchor_close": 1514.02,
+            "calendar": "future_weekday_conditioning",
+            "cuda_version": "11.8",
+            "device": "cuda",
+            "elapsed_seconds": 17.14100000000326,
+            "gpu_name": "NVIDIA GeForce RTX 3060 Laptop GPU",
+            "input_hash": "44c615c92cb78747afca31b5b671e788cf651fb794ff632ab955272cc59fbe28",
+            "model": "KiT-300M",
+            "model_version": "78c77f9bb44b7829162644966a2828c95c982d00:7637d62c76ab9cce78de04a439f952b25c2a427cd46d4292d4ad9511633ed0b7",
+            "peak_gpu_mib": 1888.46728515625,
+            "precision": "fp16",
+            "seed": 91000,
+            "steps": 32,
+            "torch_version": "2.7.1+cu118",
+            "unit": "CNY/shares"
+          },
+          "path_hash": "46fc4e97700c9c60881e45e03d9a5fea25f9612d4301f61c38a8945241e0b1da",
+          "input_hash": "6141637071f985d8074602f45926220f3c59d7372b8a523dc9b98e018d8d741c",
+          "horizons": {
+            "1": {
+              "p0": 0.32687801636192665,
+              "p": 0.3389007143283496,
+              "news_pp": 1.2022697966422968,
+              "S": 0.5,
+              "I": 0.0923635402646414,
+              "D": 0.0
+            },
+            "20": {
+              "p0": 0.46792458129717057,
+              "p": 0.4776418226403863,
+              "news_pp": 0.9717241343215721,
+              "S": 0.5,
+              "I": 0.0923635402646414,
+              "D": 0.0
+            },
+            "3": {
+              "p0": 0.37256749084370855,
+              "p": 0.3828613816546921,
+              "news_pp": 1.029389081098353,
+              "S": 0.5,
+              "I": 0.0923635402646414,
+              "D": 0.0
+            },
+            "5": {
+              "p0": 0.40174278478045744,
+              "p": 0.4121587808249177,
+              "news_pp": 1.0415996044460252,
+              "S": 0.5,
+              "I": 0.0923635402646414,
+              "D": 0.0
+            }
+          },
+          "outcome": {
+            "1": {
+              "actual_closes": [
+                1514.02,
+                1512.0
+              ],
+              "actual_return": -0.0013341963778549237,
+              "label": 0,
+              "target_ts": "2026-12-17T15:00:00+08:00"
+            },
+            "20": {
+              "reason": "target_session_unavailable"
+            },
+            "3": {
+              "reason": "target_session_unavailable"
+            },
+            "5": {
+              "reason": "target_session_unavailable"
+            }
+          }
+        }
+      ],
+      "metrics": {
+        "mode": "historical_replay",
+        "batch_id": "6042a2c56fe0c5c737c738f2203171eb",
+        "sample_count": 9,
+        "horizons": {
+          "1": {
+            "horizon": 1,
+            "sample_count": 9,
+            "unique_dates": 5,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.362818,
+                "auc": 0.388889,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.448561,
+                "reliability_bins": [
+                  {
+                    "count": 4,
+                    "mean_probability": 0.25488,
+                    "observed_rate": 0.75
+                  },
+                  {
+                    "count": 4,
+                    "mean_probability": 0.336443,
+                    "observed_rate": 0.75
+                  },
+                  {
+                    "count": 1,
+                    "mean_probability": 0.402344,
+                    "observed_rate": 0.0
+                  }
+                ],
+                "n": 9,
+                "accuracy": 0.3333333333333333,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.357302,
+                "auc": 0.444444,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.352313,
+                "reliability_bins": [
+                  {
+                    "count": 4,
+                    "mean_probability": 0.252406,
+                    "observed_rate": 0.75
+                  },
+                  {
+                    "count": 3,
+                    "mean_probability": 0.328683,
+                    "observed_rate": 0.666667
+                  },
+                  {
+                    "count": 2,
+                    "mean_probability": 0.416757,
+                    "observed_rate": 0.5
+                  }
+                ],
+                "n": 9,
+                "accuracy": 0.3333333333333333,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 0.6666666666666666,
+              "median_return_mae": 0.031254214693225285,
+              "interval_coverage": 0.3333333333333333
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {}
+          },
+          "3": {
+            "horizon": 3,
+            "sample_count": 8,
+            "unique_dates": 4,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.278928,
+                "auc": 0.6,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.304618,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.283198,
+                    "observed_rate": 0.0
+                  },
+                  {
+                    "count": 3,
+                    "mean_probability": 0.35504,
+                    "observed_rate": 0.666667
+                  },
+                  {
+                    "count": 4,
+                    "mean_probability": 0.445284,
+                    "observed_rate": 0.75
+                  }
+                ],
+                "n": 8,
+                "accuracy": 0.375,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.270186,
+                "auc": 0.666667,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.29608,
+                "reliability_bins": [
+                  {
+                    "count": 1,
+                    "mean_probability": 0.272998,
+                    "observed_rate": 0.0
+                  },
+                  {
+                    "count": 3,
+                    "mean_probability": 0.355078,
+                    "observed_rate": 0.666667
+                  },
+                  {
+                    "count": 4,
+                    "mean_probability": 0.459782,
+                    "observed_rate": 0.75
+                  }
+                ],
+                "n": 8,
+                "accuracy": 0.375,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 0.625,
+              "median_return_mae": 0.04712905286487684,
+              "interval_coverage": 0.5
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {
+              "target_session_unavailable": 1
+            }
+          },
+          "5": {
+            "horizon": 5,
+            "sample_count": 8,
+            "unique_dates": 4,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.343277,
+                "auc": 0.083333,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.344197,
+                "reliability_bins": [
+                  {
+                    "count": 3,
+                    "mean_probability": 0.332353,
+                    "observed_rate": 1.0
+                  },
+                  {
+                    "count": 5,
+                    "mean_probability": 0.449872,
+                    "observed_rate": 0.6
+                  }
+                ],
+                "n": 8,
+                "accuracy": 0.25,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "rule": {
+                "brier": 0.337208,
+                "auc": 0.166667,
+                "balanced_accuracy": 0.5,
+                "ece_10_bins": 0.33853,
+                "reliability_bins": [
+                  {
+                    "count": 3,
+                    "mean_probability": 0.328679,
+                    "observed_rate": 1.0
+                  },
+                  {
+                    "count": 5,
+                    "mean_probability": 0.461145,
+                    "observed_rate": 0.6
+                  }
+                ],
+                "n": 8,
+                "accuracy": 0.25,
+                "precision": null,
+                "recall": 0.0,
+                "f1": 0.0
+              },
+              "news_coverage": 0.625,
+              "median_return_mae": 0.039756503212999506,
+              "interval_coverage": 0.625
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {
+              "target_session_unavailable": 1
+            }
+          },
+          "20": {
+            "horizon": 20,
+            "sample_count": 7,
+            "unique_dates": 4,
+            "folds": [],
+            "descriptive_exploratory": {
+              "kit": {
+                "brier": 0.284452,
+                "auc": 0.333333,
+                "balanced_accuracy": 0.458333,
+                "ece_10_bins": 0.146423,
+                "reliability_bins": [
+                  {
+                    "count": 3,
+                    "mean_probability": 0.389921,
+                    "observed_rate": 0.666667
+                  },
+                  {
+                    "count": 2,
+                    "mean_probability": 0.456702,
+                    "observed_rate": 0.5
+                  },
+                  {
+                    "count": 2,
+                    "mean_probability": 0.554065,
+                    "observed_rate": 0.5
+                  }
+                ],
+                "n": 7,
+                "accuracy": 0.42857142857142855,
+                "precision": 0.5,
+                "recall": 0.25,
+                "f1": 0.3333333333333333
+              },
+              "rule": {
+                "brier": 0.276496,
+                "auc": 0.5,
+                "balanced_accuracy": 0.458333,
+                "ece_10_bins": 0.152303,
+                "reliability_bins": [
+                  {
+                    "count": 3,
+                    "mean_probability": 0.386241,
+                    "observed_rate": 0.666667
+                  },
+                  {
+                    "count": 2,
+                    "mean_probability": 0.461974,
+                    "observed_rate": 0.5
+                  },
+                  {
+                    "count": 2,
+                    "mean_probability": 0.574398,
+                    "observed_rate": 0.5
+                  }
+                ],
+                "n": 7,
+                "accuracy": 0.42857142857142855,
+                "precision": 0.5,
+                "recall": 0.25,
+                "f1": 0.3333333333333333
+              },
+              "news_coverage": 0.7142857142857143,
+              "median_return_mae": 0.10345356539350013,
+              "interval_coverage": 0.7142857142857143
+            },
+            "paired_brier_ci": {
+              "kit": null,
+              "news": null
+            },
+            "status": "pending_validation",
+            "seed": 91000,
+            "excluded": {
+              "missing_or_suspended_bar": 1,
+              "target_session_unavailable": 1
+            }
+          }
+        }
+      }
+    }
+  ],
+  "unique_anchors": 9,
+  "pooled_exploratory": {
+    "1": {
+      "horizon": 1,
+      "sample_count": 9,
+      "unique_dates": 5,
+      "folds": [],
+      "descriptive_exploratory": {
+        "kit": {
+          "brier": 0.362818,
+          "auc": 0.388889,
+          "balanced_accuracy": 0.5,
+          "ece_10_bins": 0.448561,
+          "reliability_bins": [
+            {
+              "count": 4,
+              "mean_probability": 0.25488,
+              "observed_rate": 0.75
+            },
+            {
+              "count": 4,
+              "mean_probability": 0.336443,
+              "observed_rate": 0.75
+            },
+            {
+              "count": 1,
+              "mean_probability": 0.402344,
+              "observed_rate": 0.0
+            }
+          ],
+          "n": 9,
+          "accuracy": 0.3333333333333333,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "rule": {
+          "brier": 0.357302,
+          "auc": 0.444444,
+          "balanced_accuracy": 0.5,
+          "ece_10_bins": 0.352313,
+          "reliability_bins": [
+            {
+              "count": 4,
+              "mean_probability": 0.252406,
+              "observed_rate": 0.75
+            },
+            {
+              "count": 3,
+              "mean_probability": 0.328683,
+              "observed_rate": 0.666667
+            },
+            {
+              "count": 2,
+              "mean_probability": 0.416757,
+              "observed_rate": 0.5
+            }
+          ],
+          "n": 9,
+          "accuracy": 0.3333333333333333,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "news_coverage": 0.6666666666666666,
+        "median_return_mae": 0.031254214693225285,
+        "interval_coverage": 0.3333333333333333
+      },
+      "paired_brier_ci": {
+        "kit": null,
+        "news": null
+      },
+      "status": "pending_validation",
+      "seed": 91000
+    },
+    "3": {
+      "horizon": 3,
+      "sample_count": 8,
+      "unique_dates": 4,
+      "folds": [],
+      "descriptive_exploratory": {
+        "kit": {
+          "brier": 0.278928,
+          "auc": 0.6,
+          "balanced_accuracy": 0.5,
+          "ece_10_bins": 0.304618,
+          "reliability_bins": [
+            {
+              "count": 1,
+              "mean_probability": 0.283198,
+              "observed_rate": 0.0
+            },
+            {
+              "count": 3,
+              "mean_probability": 0.35504,
+              "observed_rate": 0.666667
+            },
+            {
+              "count": 4,
+              "mean_probability": 0.445284,
+              "observed_rate": 0.75
+            }
+          ],
+          "n": 8,
+          "accuracy": 0.375,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "rule": {
+          "brier": 0.270186,
+          "auc": 0.666667,
+          "balanced_accuracy": 0.5,
+          "ece_10_bins": 0.29608,
+          "reliability_bins": [
+            {
+              "count": 1,
+              "mean_probability": 0.272998,
+              "observed_rate": 0.0
+            },
+            {
+              "count": 3,
+              "mean_probability": 0.355078,
+              "observed_rate": 0.666667
+            },
+            {
+              "count": 4,
+              "mean_probability": 0.459782,
+              "observed_rate": 0.75
+            }
+          ],
+          "n": 8,
+          "accuracy": 0.375,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "news_coverage": 0.625,
+        "median_return_mae": 0.04712905286487684,
+        "interval_coverage": 0.5
+      },
+      "paired_brier_ci": {
+        "kit": null,
+        "news": null
+      },
+      "status": "pending_validation",
+      "seed": 91000
+    },
+    "5": {
+      "horizon": 5,
+      "sample_count": 8,
+      "unique_dates": 4,
+      "folds": [],
+      "descriptive_exploratory": {
+        "kit": {
+          "brier": 0.343277,
+          "auc": 0.083333,
+          "balanced_accuracy": 0.5,
+          "ece_10_bins": 0.344197,
+          "reliability_bins": [
+            {
+              "count": 3,
+              "mean_probability": 0.332353,
+              "observed_rate": 1.0
+            },
+            {
+              "count": 5,
+              "mean_probability": 0.449872,
+              "observed_rate": 0.6
+            }
+          ],
+          "n": 8,
+          "accuracy": 0.25,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "rule": {
+          "brier": 0.337208,
+          "auc": 0.166667,
+          "balanced_accuracy": 0.5,
+          "ece_10_bins": 0.33853,
+          "reliability_bins": [
+            {
+              "count": 3,
+              "mean_probability": 0.328679,
+              "observed_rate": 1.0
+            },
+            {
+              "count": 5,
+              "mean_probability": 0.461145,
+              "observed_rate": 0.6
+            }
+          ],
+          "n": 8,
+          "accuracy": 0.25,
+          "precision": null,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        "news_coverage": 0.625,
+        "median_return_mae": 0.039756503212999506,
+        "interval_coverage": 0.625
+      },
+      "paired_brier_ci": {
+        "kit": null,
+        "news": null
+      },
+      "status": "pending_validation",
+      "seed": 91000
+    },
+    "20": {
+      "horizon": 20,
+      "sample_count": 7,
+      "unique_dates": 4,
+      "folds": [],
+      "descriptive_exploratory": {
+        "kit": {
+          "brier": 0.284452,
+          "auc": 0.333333,
+          "balanced_accuracy": 0.458333,
+          "ece_10_bins": 0.146423,
+          "reliability_bins": [
+            {
+              "count": 3,
+              "mean_probability": 0.389921,
+              "observed_rate": 0.666667
+            },
+            {
+              "count": 2,
+              "mean_probability": 0.456702,
+              "observed_rate": 0.5
+            },
+            {
+              "count": 2,
+              "mean_probability": 0.554065,
+              "observed_rate": 0.5
+            }
+          ],
+          "n": 7,
+          "accuracy": 0.42857142857142855,
+          "precision": 0.5,
+          "recall": 0.25,
+          "f1": 0.3333333333333333
+        },
+        "rule": {
+          "brier": 0.276496,
+          "auc": 0.5,
+          "balanced_accuracy": 0.458333,
+          "ece_10_bins": 0.152303,
+          "reliability_bins": [
+            {
+              "count": 3,
+              "mean_probability": 0.386241,
+              "observed_rate": 0.666667
+            },
+            {
+              "count": 2,
+              "mean_probability": 0.461974,
+              "observed_rate": 0.5
+            },
+            {
+              "count": 2,
+              "mean_probability": 0.574398,
+              "observed_rate": 0.5
+            }
+          ],
+          "n": 7,
+          "accuracy": 0.42857142857142855,
+          "precision": 0.5,
+          "recall": 0.25,
+          "f1": 0.3333333333333333
+        },
+        "news_coverage": 0.7142857142857143,
+        "median_return_mae": 0.10345356539350013,
+        "interval_coverage": 0.7142857142857143
+      },
+      "paired_brier_ci": {
+        "kit": null,
+        "news": null
+      },
+      "status": "pending_validation",
+      "seed": 91000
+    }
+  },
+  "interpretation": "Exploratory historical reconstruction; not live predictions or evidence of improved accuracy."
+}

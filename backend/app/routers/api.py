@@ -2,12 +2,17 @@ import re
 
 from typing import Annotated
 
-from fastapi import APIRouter, HTTPException, Path, Query
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Path, Query
 from pydantic import BaseModel, Field
 
 from app.providers import live, market_bars, p2_data
 from app.providers import intel
 from app.providers import watch_polling
+from app.analysis import fusion
+from app.analysis import debate as analysis_debate
+from app.analysis import intraday
+from app.analysis import market as analysis_market
+from app.analysis import jobs as analysis_jobs
 
 router = APIRouter(prefix="/api")
 RANGES = {"1M", "3M", "1Y"}
@@ -156,6 +161,67 @@ def stock_quote(code: str):
     if result is None:
         raise HTTPException(status_code=404, detail={"code": "STOCK_NOT_FOUND", "message": "未找到股票"})
     return result
+
+
+@router.get("/stocks/{code}/analysis")
+def stock_analysis(code: str, date: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")):
+    if not re.fullmatch(r"\d{6}", code):
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "證券代碼須為六位數字"})
+    report, available_dates = fusion.store.read_report(code, date)
+    if not report:
+        raise HTTPException(status_code=404, detail={"code": "REPORT_NOT_FOUND", "message": "该交易日没有已冻结或已重建的分析报告"})
+    return {**report, "available_dates": available_dates}
+
+
+@router.post("/stocks/{code}/analysis/rebuild", status_code=202)
+def stock_analysis_rebuild(code: str, background: BackgroundTasks,
+                           date: str | None = Query(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")):
+    if not re.fullmatch(r"\d{6}", code):
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "證券代碼須為六位數字"})
+    try:
+        sessions = market_bars.trading_dates()
+        selected = analysis_market.choose_session(date, sessions, market_bars.clock())
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": str(error)}) from error
+    job, started = analysis_jobs.claim("rebuild", code, selected)
+    if started:
+        background.add_task(analysis_jobs.run, job, sessions)
+    return {"job_id": job["id"], "status": job["status"], "report_id": job.get("report_id")}
+
+
+@router.get("/analysis/jobs/{job_id}")
+def stock_analysis_job(job_id: str):
+    job = analysis_jobs.get(job_id)
+    if not job:
+        raise HTTPException(status_code=404, detail={"code": "JOB_NOT_FOUND", "message": "分析任务不存在"})
+    return job
+
+
+@router.get("/analysis/{report_id}/evidence/{ref}")
+def stock_analysis_evidence(report_id: str, ref: str):
+    evidence = fusion.store.evidence(report_id, ref)
+    if not evidence:
+        raise HTTPException(status_code=404, detail={"code": "EVIDENCE_NOT_FOUND", "message": "报告或证据不存在"})
+    return evidence
+
+
+@router.get("/stocks/{code}/analysis/{date}/graph")
+def stock_analysis_graph(code: str, date: str):
+    report, _ = fusion.store.read_report(code, date)
+    if not report:
+        raise HTTPException(status_code=404, detail={"code": "REPORT_NOT_FOUND", "message": "该交易日没有分析报告"})
+    snapshot = fusion.store.snapshot(report["snapshot_id"])
+    return intraday.graph(code, date, report.get("events", []), snapshot)
+
+
+@router.post("/stocks/{code}/analysis/{date}/debate")
+def stock_analysis_debate(code: str, date: str):
+    if not re.fullmatch(r"\d{6}", code) or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+        raise HTTPException(status_code=422, detail={"code": "INVALID_PARAMS", "message": "代碼或日期格式無效"})
+    report, _ = fusion.store.read_report(code, date)
+    if not report:
+        raise HTTPException(status_code=404, detail={"code": "REPORT_NOT_FOUND", "message": "该交易日没有分析报告"})
+    return analysis_debate.build(report)
 
 
 @router.get("/market/overview")

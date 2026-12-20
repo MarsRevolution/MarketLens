@@ -4,9 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#0a0a0c">
-  <title>MarketLens 观市 · A 股研究工作台</title>
-  <link rel="stylesheet" href="/styles.css?v=intel-compare">
-  <script defer src="/app.js?v=market-intel"></script>
+  <title>MarketLens 观市 · A 股行情与走势预测</title>
+  <link rel="stylesheet" href="/styles.css?v=market-v5">
+  <script defer src="/research.js?v=5"></script>
+  <script defer src="/forecast.js?v=5"></script>
+  <script defer src="/app.js?v=market-v5"></script>
 </head>
 <body>
   <header class="topbar">
@@ -14,11 +16,12 @@
     <nav class="primary-nav" aria-label="主导航">
       <a href="/market" data-route="market">市场</a>
       <a href="/watchlist" data-route="watchlist">自选</a>
+      <a href="/forecast" data-route="forecast">走势预测</a>
     </nav>
     <div class="top-actions"><button class="search-trigger" id="search-open" type="button"><span>⌕ 搜索股票</span><kbd>Ctrl K</kbd></button></div>
   </header>
   <main id="app" class="page" aria-live="polite"><div class="loading-shell"><span class="spinner"></span>正在载入行情</div></main>
-  <footer class="site-footer"><span>MarketLens 观市</span><span>行情与资讯来自公开实时数据源</span></footer>
+  <footer class="site-footer"><span>MarketLens 观市</span><span>行情与资讯可能延迟，预测仅供参考</span></footer>
   <dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title">
     <div class="search-box"><span aria-hidden="true">⌕</span><input id="search-input" role="combobox" aria-label="搜索股票名称或代码" aria-expanded="true" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" placeholder="搜索股票名称或代码"><button id="search-close" type="button" aria-label="关闭搜索">Esc</button></div>
     <div class="search-content"><div class="search-caption" id="search-title">输入名称或代码</div><div id="search-results" role="listbox" aria-label="股票建议"></div><p id="search-empty" class="empty-copy" hidden></p></div>

@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>MarketLens 观市 V4 · 多模态融合预测与个股研判｜产品与开发方案</title>
+<style>
+:root{--bg:#0a0d12;--panel:#10161f;--sub:#151d28;--edge:#253141;--fg:#edf3fa;--dim:#a4b2c4;--blue:#80bcff;--red:#ff8380;--green:#46d6a0;--gold:#ebc583;--mono:"Cascadia Mono",Consolas,monospace;scroll-behavior:smooth;scroll-padding-top:90px}
+*{box-sizing:border-box}body{margin:0;color:var(--fg);background:var(--bg);font:15px/1.8 "Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+h1,h2,h3,h4,p,ul,ol,figure,dl,dd{margin:0}h1,h2,h3,h4{font-weight:630;line-height:1.38;letter-spacing:-.025em}h1{font-size:clamp(32px,4vw,48px)}h2{font-size:clamp(24px,3vw,31px)}h3{font-size:19px}h4{font-size:16px}
+a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}button{cursor:pointer;font:inherit;color:inherit;background:transparent;border:0;padding:0}button:focus-visible,a:focus-visible,summary:focus-visible{outline:2px solid var(--gold);outline-offset:3px}strong,b{font-weight:610;color:var(--fg)}small,.sm{color:var(--dim);font-size:13px}code,.mono{font: .94em/1.65 var(--mono);color:var(--blue)}.max{max-width:1176px;padding-inline:28px;margin:auto}.bar{position:sticky;top:0;z-index:5;border-bottom:1px solid var(--edge);background:#0a0d12f5}.nav,.row,.logo,.actions,nav,.pair,.legend,.tabs,.tag,.over,.marker{display:flex;align-items:center}.nav,.row{justify-content:space-between;gap:16px}.nav{min-height:65px}.logo{gap:9px;font-size:19px;font-weight:680;letter-spacing:-.6px;color:var(--fg)}.logo:hover,nav a:hover{text-decoration:none}.logo span{font-size:13px;font-weight:450;color:var(--dim);border-left:1px solid var(--edge);padding-left:11px;letter-spacing:1px}nav{gap:25px}nav a,.print{font-size:13px;color:var(--dim);white-space:nowrap}nav a{padding:20px 0 18px;border-bottom:2px solid transparent}nav a.on{border-color:var(--blue);color:var(--blue)}.print{border:1px solid var(--edge);padding:5px 12px;border-radius:7px}.print:hover,nav a:hover{color:var(--fg)}
+.hero{padding:45px 0 27px}.over,.num{font:600 12px/1.4 var(--mono);letter-spacing:1.3px;color:var(--blue);gap:10px}.over:before{content:"";width:25px;height:2px;background:var(--blue)}.hero h1{margin:11px 0 8px}.hero p,.intro{color:var(--dim);font-size:16px}.hero .row{align-items:flex-end}.hero aside{text-align:right}.hero aside b{display:block;color:var(--dim);font:13px var(--mono);letter-spacing:.6px;margin-bottom:5px}
+.frame{border:1px solid #314156;border-radius:16px;background:var(--panel);overflow:hidden;box-shadow:0 18px 64px #0002}.cap{padding:17px 23px;background:linear-gradient(100deg,#18273a,var(--panel));border-bottom:1px solid var(--edge)}.pair,.legend{gap:12px;flex-wrap:wrap}.tag{color:var(--gold);background:#deb1600f;border:1px solid #deb16045;border-radius:5px;font-size:12px;padding:1px 7px;width:fit-content;white-space:nowrap}.tabs{gap:3px;padding:3px;border:1px solid var(--edge);border-radius:9px;background:var(--bg);width:fit-content}.tabs button{color:var(--dim);padding:5px 14px;border-radius:6px;font-size:13px;white-space:nowrap}.tabs button[aria-pressed=true],.tabs button:hover{color:var(--blue);background:#20344d}
+.board{display:grid;grid-template-columns:1.35fr 1fr}.chart,.verdict,.pad{padding:23px 25px;min-width:0}.chart{border-right:1px solid var(--edge)}.legend{font-size:12px;color:var(--dim);gap:16px}.legend i{display:inline-block;width:14px;height:2px;background:var(--blue);vertical-align:middle;margin-right:6px}.legend i.alt{background:transparent;border-top:2px dashed var(--gold)}#plot{display:block;width:100%;margin:7px auto 4px;overflow:visible}#plot text{font:12px var(--mono);fill:var(--dim)}#plot .pin{font:600 11px var(--mono);fill:var(--bg)}.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;border-top:1px solid var(--edge);padding-top:14px}.metrics dt{color:var(--dim);font-size:12px}.metrics dd{font:600 clamp(17px,1.7vw,22px)/1.55 var(--mono);letter-spacing:-.5px}.up{color:var(--red)!important}.dn{color:var(--green)!important}.gold{color:var(--gold)!important}.blue{color:var(--blue)!important}.verdict{display:flex;flex-direction:column;gap:11px;justify-content:center}.verdict h3{font-size:24px}.verdict p{font-size:14px;color:#ced8e6}.verdict .row b{font:600 22px var(--mono)}.meter{height:6px;background:linear-gradient(90deg,#309f7c,#45566b 50%,#cd6467);border-radius:6px;position:relative;margin:9px 0 3px}.meter i{display:block;width:11px;height:11px;border:2px solid var(--panel);background:var(--fg);border-radius:50%;position:absolute;top:50%;transform:translate(-50%,-50%)}.scale{font:11px/1.8 var(--mono);color:var(--dim)}.guard{border-top:1px solid var(--edge);padding-top:12px;font-size:13px;color:var(--dim)}.guard b{color:var(--gold);margin-right:7px}
+.evidence{padding:16px 24px 19px;border-top:1px solid var(--edge);background:#0e141d}.event{display:flex;align-items:center;text-align:left;gap:10px;font-size:14px;color:var(--dim)}.event[aria-pressed=true],.event:hover{color:var(--fg)}.marker{font:600 12px var(--mono);justify-content:center;width:22px;height:22px;border-radius:6px;color:var(--blue);background:#20344d;flex-shrink:0}.event[aria-pressed=true] .marker{color:var(--bg);background:var(--blue)}.event:last-child .marker{color:var(--gold);background:#493e2c}.event:last-child[aria-pressed=true] .marker{background:var(--gold);color:var(--bg)}.events{gap:24px}.path{display:grid;grid-template-columns:1.45fr 22px 1fr 22px 1.1fr;align-items:center;gap:12px;margin-top:13px}.path>div{border-left:2px solid #40546f;padding-left:13px}.path b,.path small{display:block}.path b{font-size:14px}.arrow{color:var(--dim);text-align:center;font-size:18px}.caption{margin:13px 0 0;font-size:13px;color:var(--dim)}.debate{margin-top:16px}.debate summary{font-size:15px;color:var(--blue)}
+section.chapter{margin-top:56px;border-top:1px solid var(--edge);padding-top:30px}.chapter .num{margin-bottom:9px}.intro{margin:9px 0 23px;max-width:890px}.grid{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}.trio{grid-template-columns:repeat(3,minmax(0,1fr))}.box,details{background:var(--panel);border:1px solid var(--edge);border-radius:12px;min-width:0}.box p,.copy,.box li,details p,details li{font-size:14px;color:var(--dim)}.box h3,.box h4{margin-bottom:9px}.box .num{display:block;margin-bottom:12px}.box p+p{margin-top:10px}.subhead{margin:29px 0 13px}.note{font-size:14px;color:#c2d3e9;border-left:3px solid var(--blue);background:#131e2d;padding:14px 19px;margin-top:16px;border-radius:0 8px 8px 0}.note.warn{border-color:var(--gold);color:#ddcfb6;background:#201c17}.sheet{border-radius:12px;border:1px solid var(--edge);overflow:auto;margin:15px 0 0}table{width:100%;border-spacing:0;text-align:left;font-size:14px;line-height:1.7;color:#c4cfdf}td,th{padding:13px 17px;vertical-align:top;border-bottom:1px solid var(--edge)}th{color:var(--dim);background:var(--sub);font-size:13px;font-weight:500}td:first-child{color:var(--fg);font-weight:550;width:19%}tbody tr:last-child td{border-bottom:0}tbody tr:nth-child(odd){background:#ffffff02}td+td{width:40.5%}.steps td:first-child{width:21%}.steps td:nth-child(2){width:49%}.steps td:last-child{width:30%}.lab{margin-top:18px}.lab .row{flex-wrap:wrap}.lab h3{margin:0}.rail{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin:23px 0 14px}.rail div{position:relative;border-top:2px solid #344d68;padding-top:10px}.rail div:before{content:"";position:absolute;width:8px;height:8px;top:-5px;left:0;background:var(--blue);border-radius:50%}.rail b{display:block;font-size:17px}.rail small{display:block}.eq{margin:13px 0;padding:12px 15px;color:var(--blue);background:var(--bg);border-radius:7px;font:15px/1.65 var(--mono)}ul,ol{padding-inline-start:1.35em}li+li{margin-top:7px}li::marker{color:var(--blue)}details{margin-top:12px}summary{cursor:pointer;padding:14px 20px;font-weight:550;font-size:15px}summary::marker{color:var(--blue)}details[open]>summary{border-bottom:1px solid var(--edge)}details .pad{padding:19px 21px}.debate h4{margin-bottom:6px}pre{font:13px/1.7 var(--mono);margin:0;white-space:pre-wrap;color:#c6dcf5;overflow-wrap:anywhere}.refs{display:flex;flex-wrap:wrap;gap:4px 22px;font-size:13px;margin-top:10px}footer{margin:40px 0 0;border-top:1px solid var(--edge);padding:22px 0 40px;color:var(--dim);font-size:13px}
+@media(max-width:960px){nav{gap:14px}.logo span,.hero aside{display:none}.board{grid-template-columns:1fr 1fr}.chart,.verdict,.pad{padding:19px}.metrics{grid-template-columns:repeat(2,1fr)}.trio{grid-template-columns:1fr}.cap{flex-wrap:wrap}.path{grid-template-columns:1.3fr 12px 1fr 12px 1fr}.events{gap:12px}}
+@media(max-width:760px){.max{padding-inline:16px}.nav{flex-wrap:wrap;gap:0;padding-top:10px}.logo{font-size:17px}.logo span{display:inline}.print{font-size:12px}nav{width:100%;order:3;overflow:auto;gap:21px;scrollbar-width:none}nav a{padding:10px 0;font-size:12px}:root{scroll-padding-top:105px}.hero{padding:27px 0 20px}.hero p,.intro{font-size:14px}.board,.grid{grid-template-columns:1fr}.chart{border-right:0;border-bottom:1px solid var(--edge)}.chart,.verdict,.pad,.cap,.evidence{padding:16px}.cap{gap:12px}.cap .pair{gap:6px 10px}.cap small{width:100%}.tabs{max-width:100%;overflow:auto}.tabs button{padding:5px 10px;font-size:12px}.metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}.metrics dt{font-size:11px}.metrics dd{font-size:clamp(13px,3.6vw,17px)}.legend{gap:10px}.chart>.row,.evidence>.row{flex-wrap:wrap;gap:8px}.verdict h3{font-size:21px}.event{font-size:13px}.path{grid-template-columns:1fr;gap:4px}.arrow{font-size:13px;line-height:1;transform:rotate(90deg);width:20px}.path>div{padding-left:10px}.rail{grid-template-columns:1fr 1fr}.rail b{font-size:15px}section.chapter{margin-top:36px;padding-top:24px}.sheet{border:0}table,tbody,tr,td{display:block}thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}tr{border:1px solid var(--edge);border-radius:9px;margin-bottom:10px;padding:13px 15px}td,td:first-child,td+td,.steps td:first-child,.steps td:nth-child(2),.steps td:last-child{width:auto;padding:0;border:0}td+td{margin-top:7px}td+td:before{content:attr(data-col);display:block;color:var(--blue);font-size:12px}footer.row{flex-wrap:wrap}.hero h1{font-size:31px}.over{font-size:11px}.lab .tabs{flex-wrap:wrap}.legend{font-size:11px}#plot text{font-size:16px}}
+@media(max-width:370px){.metrics{grid-template-columns:1fr 1fr;gap:10px}.metrics dd{font-size:17px}.tabs button{padding-inline:7px}.events{gap:9px}.event{gap:5px}.logo span{display:none}}
+@media(prefers-reduced-motion:reduce){:root{scroll-behavior:auto}}
+@media print{@page{size:A4;margin:14mm}*{print-color-adjust:exact}body{zoom:.78}.bar,.tabs,.print{display:none}.max{padding:0}.hero{padding-top:0}.frame,.box,tr,.note,.lab,details,.rail,.grid{break-inside:avoid}.sheet{overflow:visible}.chapter h2,.chapter h3,.intro,.num{break-after:avoid}section.chapter{margin-top:24px;padding-top:18px}.frame{box-shadow:none}details>summary{list-style:none}.hero aside{display:block}.board{grid-template-columns:1.33fr 1fr}.metrics{grid-template-columns:repeat(4,1fr)}.trio{grid-template-columns:repeat(3,1fr)}}
+
+nav{gap:19px}.hero{padding-top:38px}.hero h1{font-size:clamp(30px,3.5vw,45px)}.hero aside{flex-shrink:0}
+.forecast{border-color:#364b66}.forecast .board{grid-template-columns:1.58fr 1fr}.forecast h3{font-size:17px}.forecast .legend{gap:12px}.forecast .legend i{height:8px;border-radius:1px}.forecast .legend .outer{background:#223858}.forecast .legend .inner{background:#365e91}.forecast .legend .mid{height:2px;background:#9cd3ff}
+#fan{display:block;width:100%;margin-top:10px}#fan text{font:12px var(--mono);fill:var(--dim)}.forecast .chart{display:flex;flex-direction:column;justify-content:space-between}.forecast .metrics{grid-template-columns:1fr 1fr 1fr}.forecast .metrics dd{font-size:clamp(16px,1.6vw,21px)}
+.forecast .row{flex-wrap:wrap;gap:8px}.control{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:13px;cursor:pointer}.control input,.news input{accent-color:#80bcff;width:16px;height:16px;margin:0;cursor:pointer;flex-shrink:0}.news{display:flex;align-items:center;gap:11px;padding:13px 0;border-top:1px solid var(--edge);cursor:pointer;font-size:14px}.news span{flex:1}.news small{display:block;font-size:12px}.news b{font:600 14px var(--mono)}.news:has(:not(:checked)[type=checkbox]) span{color:var(--dim)}.linkbtn{font-size:13px;color:var(--blue);padding-block:4px}.linkbtn:hover{text-decoration:underline}.resultbox{border-top:1px solid var(--edge);padding-top:12px}.resultbox output{font:600 39px/1.35 var(--mono);letter-spacing:-1px;color:var(--blue)}#delta{font:600 15px var(--mono)}.forecast footer{margin:0;padding:16px 24px;background:#101b2a;color:#cad9ef;font-size:14px}.forecast footer strong{color:var(--blue)}.formula{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;font:13px/1.8 var(--mono);color:var(--blue)}.formula div{padding:12px 14px;background:var(--bg);border-radius:8px}.formula small{display:block}.oldhead{margin:38px 0 15px}.oldhead h2{font-size:23px}.oldhead .num{margin-bottom:8px}.intro{max-width:960px}.mini{font-size:12px;font-family:var(--mono);color:var(--dim)}.forecast .chart .row{gap:10px}.forecast .chart .legend{margin-top:10px}.forecast .caption{margin:8px 0 14px}.formula+p{margin-top:12px}.refs{margin-top:14px}
+@media(max-width:1010px){nav{gap:12px}.logo span{display:none}.forecast .board{grid-template-columns:1.25fr 1fr}.forecast .metrics{grid-template-columns:repeat(2,1fr)}.forecast .metrics div:last-child{grid-column:1/-1}.hero aside{display:none}}
+@media(max-width:860px){.forecast .board,.formula{grid-template-columns:1fr}.forecast .chart{border:0;border-bottom:1px solid var(--edge)}.forecast .metrics{grid-template-columns:1fr 1fr 1.35fr}.forecast .metrics div:last-child{grid-column:auto}.forecast .metrics dd{font-size:15px}.forecast .metrics dt{font-size:11px}.forecast footer{padding:14px 16px}.forecast .cap{gap:10px}.forecast .cap small{display:block;width:100%}.nav{flex-wrap:wrap;gap:0;padding-top:10px}nav{width:100%;order:3;overflow:auto;gap:20px}nav a{padding:10px 0}html:root{scroll-padding-top:115px}}
+@media(max-width:560px){#fan text{font-size:18px}.forecast .metrics{grid-template-columns:1fr 1fr}.forecast .metrics div:last-child{grid-column:1/-1}.forecast .metrics dd{font-size:18px}.forecast .chart .legend{gap:8px;font-size:11px}.news{gap:8px}.hero h1{font-size:29px}.hero .over{letter-spacing:1px}}
+@media print{.forecast .board{grid-template-columns:1.4fr 1fr}.control,.linkbtn{display:none}.formula{grid-template-columns:1fr 1fr 1fr}.forecast .chart{border-right:1px solid var(--edge)}.hero{padding-top:0}.oldhead{break-after:avoid}}
+nav{min-width:0;overflow-x:auto;gap:clamp(12px,1.65vw,24px)}nav a{flex:none}#score-demo .row{flex-wrap:wrap}#score-demo .grid{margin:16px 0}#score-demo .tabs{flex-wrap:wrap}#replay pre{white-space:pre-wrap;overflow-wrap:anywhere}</style>
+</head>
+<body id="top">
+<header class="bar"><div class="max nav">
+<a class="logo" href="#top"><svg width="29" height="29" viewBox="0 0 30 30" aria-hidden="true"><circle cx="13" cy="13" r="10.5" fill="none" stroke="#80bcff" stroke-width="2.6"/><path d="M21 21l6 6M6 16l5-6 4 4 5-7" stroke="#80bcff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>MarketLens <span>观市</span></a>
+<nav aria-label="方案章节"><a class="on" href="#demo">预测原型</a><a href="#review">复盘</a><a href="#product">产品</a><a href="#time">对齐</a><a href="#model">融合</a><a href="#fusion">解释</a><a href="#build">开发</a><a href="#replay">历史回测</a><a href="#experiment">实验</a><a href="#test">验收</a><a href="#p0-implementation">进度</a></nav>
+<button class="print" onclick="window.print()">打印 / 存为 PDF</button></div></header>
+<main class="max">
+<section id="demo">
+<div class="hero"><div class="over">MARKETLENS V4　/　STEP 4　·　产品与开发方案</div>
+<div class="row"><div><h1>多模态融合预测与个股研判</h1><p>固定同一组未来价格路径，逐条加入新闻，查看每条消息如何改变上涨估计。</p></div><aside><b>2026.12.18　/　历史回测修订版</b><small>路线 A · 决策级后融合</small></aside></div></div>
+<div class="frame forecast">
+<div class="row cap"><div class="pair"><h3>示例科技</h3><span class="tag">合成数据 · 未接入模型</span><small id="anchorLabel"></small></div>
+<div class="tabs" id="horizons" role="group" aria-label="切换预测周期"><button aria-pressed="true">日线 · 20 日</button><button aria-pressed="false">30 分钟 · 40 根</button></div></div>
+<div class="board"><figure class="chart"><div><div class="row"><b>未来价格分布 <small>· 元</small></b><label class="control"><input type="checkbox" id="allPaths">显示 16 条路径</label></div>
+<div class="legend"><span><i class="outer"></i>5% – 95%</span><span><i class="inner"></i>25% – 75%</span><span><i class="mid"></i>中位数</span></div></div>
+<svg id="fan" role="img" aria-label="模拟价格路径分位数" viewBox="0 0 600 265"></svg>
+<figcaption class="caption" id="fanText"></figcaption>
+<dl class="metrics"><div><dt>上涨路径占比</dt><dd id="pathUp"></dd></div><div><dt>期末中位价</dt><dd id="medianPrice"></dd></div><div><dt>期末价格 · 5% – 95%</dt><dd id="rangePrice"></dd></div></dl></figure>
+<div class="pad"><div class="row" style="margin-bottom:10px"><h3>新闻影响模拟</h3><button class="linkbtn" id="resetNews">全部移除</button></div>
+<label class="news"><input type="checkbox" checked><span>签订海外供货合同<small>E1 · 公司公告　08:45</small></span><b class="up">+0.90</b></label>
+<label class="news"><input type="checkbox" checked><span>原料成本可能上涨<small>E2 · 财经新闻　10:20</small></span><b class="dn">−0.50</b></label>
+<label class="news"><input type="checkbox"><span>股东披露减持计划<small>E3 · 公司公告　11:05</small></span><b class="dn">−0.85</b></label>
+<div aria-live="polite" class="resultbox"><div class="row"><small>融合上涨估计 · 未校准</small><small id="nNews"></small></div>
+<div class="row"><output id="pFuse"></output><b id="delta"></b></div>
+<div class="row"><small id="pBase"></small><small id="composite"></small></div></div>
+</div></div>
+<footer><strong id="quad"></strong>　<span id="explain"></span></footer></div>
+<details><summary>查看本次计算记录与每条新闻的影响</summary><div class="pad"><div id="audit" class="formula"></div>
+<p id="marginal"></p><p>保持路径、参数和其他证据不变，每次移除一条已选新闻，计算估计值的变化。各条贡献可能相互影响，不能直接相加。<a href="#model">查看口径和公式 ↘</a></p></div></details>
+<p class="caption">本页可离线试算。曲线由固定种子的演示数据生成，仅呈现 KiT 计划输出的形式。阴影是逐步价格分位带，不能视为真实市场覆盖率。新闻旁标注极性，变化量以百分点（pp）表示。</p>
+<noscript><p class="note">请在支持 JavaScript 的浏览器中打开文件以试算。下方方案正文可直接阅读。</p></noscript>
+</section>
+<section id="review"><div class="oldhead"><div class="num">REVIEW　/　独立复盘样例</div><h2>收盘后，核对消息与实际行情</h2><p class="caption">以下样例展示已发生的行情。它与上方预测分开计算，复盘数据不会回填到预测时点。</p></div>
+<div class="frame">
+<div class="row cap"><div class="pair"><h3>示例科技</h3><span class="tag">模拟数据</span><small>12 月 8 日 · 收盘研判 · 15:30 快照</small></div>
+<div class="tabs" id="scenes" role="group" aria-label="切换示例场景"><button aria-pressed="true">同向走强</button><button aria-pressed="false">信号背离</button><button aria-pressed="false">缺少文本</button></div></div>
+<div class="board">
+<figure class="chart"><div class="row"><b>日内走势 <small>· 相对昨收</small></b><div class="legend"><span><i></i>个股</span><span><i class="alt"></i>沪深300</span></div></div>
+<svg id="plot" viewBox="0 0 584 224" role="img" aria-label="模拟走势"></svg>
+<dl class="metrics"><div><dt>个股涨跌</dt><dd id="ret"></dd></div><div><dt>超额涨跌</dt><dd id="ex"></dd></div><div><dt>成交量倍数</dt><dd>2.20×</dd></div><div><dt>净流入 / 亿</dt><dd id="flow"></dd></div></dl></figure>
+<div class="verdict" aria-live="polite"><div class="row"><small id="n"></small><b id="score"></b></div><div id="scorebar"><div class="meter"><i id="cursor"></i></div><div class="row scale"><span>−100 偏空</span><span>0</span><span>偏多 +100</span></div></div>
+<h3 id="headline"></h3><p id="body"></p><div class="guard"><b>还需核实</b><span id="risk"></span></div></div>
+</div>
+<div class="evidence" id="evidence"><div class="row"><div class="pair events"><button class="event" aria-pressed="true"><span class="marker">A</span>10:02　签订合同</button><button class="event" aria-pressed="false"><span class="marker">B</span>13:20　成本承压</button></div><small>点击事件查看后续 30 分钟</small></div>
+<div class="path" id="path" aria-live="polite"></div></div>
+</div>
+<p class="caption">交互原型 · 切换场景可比较同一组消息对应的不同走势。图中标签标记消息发布，阴影表示系统看到消息后的完整观测窗口。超额涨跌以百分点（pp）计。全部数值与引文均为演示。</p>
+<details class="debate"><summary>查看多空辩论与裁判意见　<span class="sm">模拟对话，随场景切换</span></summary><div class="grid trio pad" id="voices"></div></details>
+<noscript><p class="note">交互示例需要 JavaScript。下方产品、公式、接口和验收方案可直接阅读。</p></noscript>
+</section>
+
+<section class="chapter" id="product">
+<div class="num">01 / PRODUCT</div><h2>先看预测，再用实际行情复盘</h2>
+<p class="intro">沿用现有个股页。用户选定股票、预测时点 T 和周期后，系统把当时可用的文本与 KiT 的预测统计量合并。默认采用课程路线 A，保留原始 K 线路径，单独计算新闻对最终判断的影响。</p>
+<div class="grid trio">
+<div class="box pad"><span class="num">01　个股页</span><h3>未来走势</h3><p>在行情图旁增加「未来走势」。显示预测起点、样本数量、预测期限、分位带和可选的 16 条路径。把实测行情与未来情景用竖线分开。支持展开原始统计量。</p></div>
+<div class="box pad"><span class="num">02　综合研判</span><h3>新闻影响</h3><p>从纯盘面估计切到融合估计，查看新闻带来的百分点变化。选择或移除一条新闻只创建临时试算，不覆盖原报告。点开编号核对原句、发布时间、来源和权重。</p></div>
+<div class="box pad"><span class="num">03　实验验证</span><h3>预测是否更准？</h3><p>实时预测到期后追加结果，<a href="#replay">历史回测</a>可直接匹配已发生的后续行情。独立实验页按股票池、预测跨度和测试日期比较单模态与融合模型。样本不足时仍能查看案例，暂不作效果结论。</p></div>
+</div>
+<h3 class="subhead">交付范围与课程对应</h3>
+<div class="sheet"><table><thead><tr><th>优先级</th><th>交付内容</th><th>判断完成的依据</th></tr></thead><tbody>
+<tr><td class="blue">P0　路线 A</td><td>可用信息快照、KiT 多路径统计、新闻四项特征、波动率调整、融合概率估计、综合情绪与研报。</td><td>可从同一输入重算结果，展示新闻改变了多少，能够解释每个数字的来源。课件第 4–10 页。</td></tr>
+<tr><td class="blue">P1　解释与实证</td><td>共享证据的多空辩论、传导假设图、方向和风险的滚动对照实验。</td><td>辩论引用可追踪，图谱区分观察和推断，实验比较同一批样本。课件第 11–13 页。</td></tr>
+<tr><td class="gold">P2　路线 B</td><td>可选的生成级控制实验，观察同一历史和噪声下，新闻如何改变未来路径。</td><td>零控制可还原原始模型，控制后路径满足价格约束。课件第 14–22 页。</td></tr>
+</tbody></table></div>
+<div class="note"><b>当前实现</b>　收盘复盘和日线融合预测均可回放。贵州茅台已完成真实 KiT 推理和 AiCodeMirror 网关上的 OpenAI 辩论，实时滚动实验等待样本到期。独立历史回测为本次新增开发方案。<a href="#forecast-implementation">查看本地验证记录</a></div>
+</section>
+<section class="chapter" id="time">
+<div class="num">02 / ALIGNMENT</div><h2>用预测时点锁定可用信息</h2>
+<p class="intro">为每次预测保存股票、时区、锚点 T、K 线粒度、历史长度和预测长度。只有 T 时已发布、已入库且可核验的信息能进入实时预测。所有输入均使用北京时间显示。</p>
+<div class="grid">
+<div class="box pad"><h3>盘中示例 · 11:30</h3><p>昨日盘后公告、今日 08:45 快讯和 11:10 已采集新闻可用。过滤 11:29 发布但 11:32 才入库的消息、14:00 新闻、当日收盘价和全天资金净额。</p><p>逐条检查 <code>published_at ≤ T</code>、<code>seen_at ≤ T</code>。行情要求 <code>bar_end ≤ T</code> 且已闭合、已采集。若恰好 11:30 的 K 线尚未入库，等待后用实际可用时间建立新快照，禁止回填旧快照。</p></div>
+<div class="box pad"><h3>日线示例 · 15:30</h3><p>最新价格来自 15:00 收盘。预测可纳入 15:30 前系统已知的盘后消息，标记为影响下一交易时段。当天复盘仍按 15:00 截断。周末和休市消息映射至下一有效时段。</p><p>预测回看多个时段，保留仍在衰减的事件。每条事件显示是否纳入和原因。记录最后一根有效 K 线、最大文本可用时间、剔除数量与输入哈希。</p></div></div>
+<p class="note"><b>两类数据分开评估</b>　实时预测使用冻结版本。历史研究可用当时可公开核验的原始版本，单独记录首次抓取和修订风险。缺少可信原版时，排除该条或仅作案例说明。历史重建不能冒充实时预测，也不混入冻结回测。</p>
+<h3 class="subhead">复盘窗口与分钟事件归属</h3>
+<div class="grid">
+<div class="box pad"><h3>日级 · 15:00 截止，15:30 冻结</h3><p>先为每版文本记录可用时刻 <code>t = max(可信发布时间, 本版首次入库时间)</code>。以交易日 D 上一个交易日为 P，将 <strong>[P 日 15:00，D 日 15:00)</strong> 内首次可用的事件归入 D。恰好 15:00 归下一交易日。</p><p>D 日 15:30 冻结 D 日已闭合日线、基准与届时可见的资金流。只接纳实际在快照前落库的版本。15:00 后新消息单列「盘后待观察」，不改写当日判断。</p></div>
+<div class="box pad"><h3>分钟级 · 从下一根完整 K 线开始</h3><p>取开盘时刻不早于 t 的第一根完整 5 分钟线，观察连续 6 根。以第一根开盘价和第六根收盘价算窗口收益。若只精确到分钟，先取分钟末作为保守上界。</p><p>按 09:30–11:30、13:00–15:00 的交易时段排窗，午休跳过。收盘前不足 6 根、停牌或中间缺线时标为「窗口不完整」，不跨日续接。盘前消息另列开盘跳空。</p></div>
+</div>
+<div class="box pad lab"><div class="row"><h3>试算消息归属</h3><div id="times" class="tabs" role="group" aria-label="切换时间样例"><button aria-pressed="true">盘中</button><button aria-pressed="false">午休</button><button aria-pressed="false">迟到</button><button aria-pressed="false">周末</button><button aria-pressed="false">只有日期</button></div></div>
+<div class="rail" id="rail" aria-live="polite"></div><p id="why"></p></div>
+<div class="sheet"><table><thead><tr><th>特殊情况</th><th>归属原则</th><th>报告与回放</th></tr></thead><tbody>
+<tr><td>只有日期 / 不明时间</td><td>可靠发布日期 d 但无时分时，取 max(d 次日 00:00，首次入库)。时间未知、仅有搜索引擎估计日期或时间冲突的文本暂不计分。</td><td>日期级只可进入保守日级汇总，标记精度，禁止用于分钟异动连线。未知时间显示在待核验区。</td></tr>
+<tr><td>旧闻与转载</td><td>可靠发布日距入库超过 72 小时的补抓内容归档。转载沿用原事件首次可用时刻，后增正文只新增版本。</td><td>同一窗口内选截止前最完整版本。窗口关闭后只给实质性更正或新进展建立新事件，记录原事件 ID。</td></tr>
+<tr><td>休市与停牌</td><td>优先读取交易所日历，并同已观察的指数交易日核对。无法确认时显示待定，不能按工作日推算或用下一条个股 K 线补位。</td><td>交易日已确定但个股无行情，保留当日文本。只有取得停牌证据才标停牌，其他情况显示「行情未覆盖」。</td></tr>
+<tr><td>缓存与历史回放</td><td>未闭合、晚于快照、日期不匹配、模拟或过期行情均不参与当日正式融合。原始时间带 +08:00，入库统一为 UTC 时间戳比较。</td><td>回放按快照 ID 读取当时的正文、报价和版本。漏采时允许另做「事后重建」，与当时可见的快照和训练集隔离。</td></tr>
+</tbody></table></div>
+<div class="note">15:00 是本方案针对日 K 设置的文本分界，15:30 是计划生成报告的时点。盘后交易单独处理。日线或资金数据若在冻结后到达，只能产生带新时间戳的补充版。</div>
+</section>
+<section class="chapter" id="model">
+<div class="num">03 / FORECAST</div><h2>两组特征怎样共同决定预测？</h2>
+<p class="intro">同一锚点输入两条处理流程。KiT 输出未来价格分布，场外文本提供方向、强度和分歧。后端完成数值融合，语言模型负责解释已经算出的结果。</p>
+<h3 class="subhead">场内输入　从 16 条路径提取统计量</h3>
+<div class="sheet"><table><thead><tr><th>预测模式</th><th>输入与输出</th><th>数据要求</th></tr></thead><tbody>
+<tr><td>日线 · 首选</td><td>250 根已闭合日 K → 16 条路径，每条 20 根日 K。目标为第 20 个交易日收盘相对锚点价格的方向。</td><td>检查交易日、复权口径和缺口。历史不足时提示缺少多少根，不用复制行情补齐。</td></tr>
+<tr><td>30 分钟 · 扩展</td><td>640 根历史 K → 16 条路径，每条 40 根，约 5 个完整交易日。</td><td>用 6 根连续、已闭合的 5 分钟线聚合，午休前后分段处理。预先检查历史覆盖，缺线时停止该次推理。</td></tr>
+</tbody></table></div>
+<div class="grid" style="margin-top:16px"><div class="box pad"><h4>方向和波动</h4><p>设 C₀ 为锚点收盘价，H 为未来步数，rⱼₜ 为路径 j 在第 t 步的对数收益。每条路径累计收益 Rⱼ 为各步 rⱼₜ 之和。</p><div class="eq">μ = mean(Rⱼ)<br>σ = meanⱼ[stdₜ(rⱼₜ, ddof = 1)]<br>P_kit = count(Rⱼ &gt; 0) / 16</div><p>每条上涨路径贡献 6.25 个百分点。样本占比只描述本次生成结果，不能直接当作校准概率。</p></div>
+<div class="box pad"><h4>区间和风险</h4><p>每一步对 16 个价格排序并线性插值，形成 q05、q25、q50、q75 和 q95。期末价格分位数换算成简单收益，便于比较不同股票。</p><div class="eq">Q收益(p) = Q价格(p) / C₀ − 1</div><p>报告并列中位情景、较差情景 q05 与偏强情景 q75–q95。路径过少时标注尾部分位数不稳定。路线 A 下，勾选新闻不会改变价格区间。</p></div></div>
+<h3 class="subhead">场外输入　除方向外，还要记录强度和时效</h3>
+<div class="grid"><div class="box pad"><h4>事件级记录</h4><p>复用原文版本和事件去重。抽取事件类型、极性 s ∈ [−1,1]、冲击强度 i ∈ [0,1]、半衰期 h &gt; 0。补充相关性、置信度与证据 ID，分别保留来源权重和正文权重。</p><div class="eq">a = 来源 × 正文 × 相关性 × 置信度<br>b = a × i × 2<sup>−Δt/h</sup></div><p>Δt 为发布时间到锚点的自然小时数。模型给出的半衰期若以 K 线计，先按固定口径换算为小时并保存换算版本。休市期间消息也会衰减。</p></div>
+<div class="box pad"><h4>窗口级聚合 · 本方案的实现口径</h4><div class="eq">S = Σ(b × s) / Σb<br>I = 1 − exp(−Σb)<br>D = 1 − |Σ(b × s)| / Σ(b × |s|)</div><p>S 表示情绪方向，I 表示总影响，D 衡量正负证据抵消程度。仅有中性材料时 D 取 0。总有效权重为 0 时 S、D 留空，新闻贡献设为 0，保留纯盘面估计。</p><p>演示参数依次为「质量 a / 强度 i / 半衰期小时」。E1 为 1 / 0.90 / 24，E2 为 0.80 / 0.65 / 8，E3 为 1 / 0.95 / 18。</p></div></div>
+<h3 class="subhead">融合计算　课件第 8 页的信号与波动率调整</h3>
+<div class="box pad"><div class="formula"><div><small>盘面信号</small>Zᵢₙ = a₁ μ / (σ√H + ε)<br>　 + a₂ (P_kit − 0.5)</div><div><small>新闻修正</small>Zₑₓₜ = β S I / (1 + D)<br>g = 1 / (1 + σ / σ₀)</div><div><small>融合估计</small>P = sigmoid(g × (Zᵢₙ + Zₑₓₜ))<br>综合情绪 = 100 × (2P − 1)</div></div>
+<p>纯盘面基准 P₀ = sigmoid(g × Zᵢₙ)，新闻净贡献为 100 × (P − P₀) 个百分点。比较时基准与融合组使用相同门控。综合情绪是融合结果的对称刻度，文本情绪 100S 独立展示。</p>
+<p>演示取 a₁ = 0.65、a₂ = 1.4、β = 1.6、ε = 10⁻⁸，σ₀ 日线取 0.02、30 分钟取 0.005。正式版本用训练期同频历史波动尺度估计 σ₀，验证集确定系数。缺少有效盘面输入时不输出融合估计。</p></div>
+<h3 class="subhead">结构化研报与四象限</h3>
+<p class="copy">报告按核心结论、KiT 分布、场外事件、融合修正、下行风险、失效条件六段生成。以 S 为横轴、Zᵢₙ 为纵轴，气泡大小表示 I。任一信号为零时单列中性；没有新闻时不落入四象限。</p>
+<div class="sheet"><table><thead><tr><th>场内信号</th><th>新闻偏多</th><th>新闻偏空</th></tr></thead><tbody>
+<tr><td>KiT 偏强</td><td>同向偏多。列出 q75–q95 和可能阻碍兑现的负面证据。</td><td>盘面偏强、消息偏空。检查风险是否仍在影响价格，保留反证。</td></tr>
+<tr><td>KiT 偏弱</td><td>利好与预测背离。说明利好何时可能兑现，并列出 q25 和 q05 情景。</td><td>同向偏空。展示 q05 对应的下行幅度及可能改变判断的条件。</td></tr>
+</tbody></table></div>
+</section>
+<section class="chapter" id="fusion">
+<div class="num">04 / EVIDENCE</div><h2>把收盘复盘与预测解释分开</h2>
+<p class="intro">下方 S 和 E 用于收盘复盘，分别衡量当日文本情绪与已经发生的相对涨跌。预测报告则用前一节的衰减情绪与 KiT 信号。两类报告共享证据编号，各自保存截止时刻和计算记录。</p>
+<h3 class="subhead">第一步　提取事件并计算情绪指数</h3>
+<div class="sheet"><table><thead><tr><th>处理环节</th><th>初版实现</th><th>输出与边界</th></tr></thead><tbody>
+<tr><td>个股归属与去重</td><td>从清洗文本分句，要求精确代码及主体关联。用公告号、规范链接或「公司＋事件类别＋对象＋关键数值＋日期」合并同一事实。不同阶段分开。</td><td>每个事件簇保留全部来源，仅取质量最高的一条计分。相同质量优先可信原始来源，再取最早版本。正文多事件逐句拆分。</td></tr>
+<tr><td>事件识别</td><td>先用词典、正则和否定范围规则覆盖签约、业绩、回购、减持、监管、成本六类。抽取主体、动作、对象、数值、状态及证据原句。</td><td>“已签订合同” +1，“拟签订合同” +0.5，“预计成本上升” −0.5，“已收到处罚决定” −1。先匹配否定和撤销，再匹配正向词。</td></tr>
+<tr><td>方向与不确定性</td><td>方向强度 s ∈ {−1, −0.5, 0, +0.5, +1}。普通会议通知可标 0。“未签订”“网传”“澄清”无明确增量时待核验，不自动翻转极性。</td><td>来源系数 a 取公告 1、新闻 0.8、讨论 0.3。正文系数 b 取全文 1、摘要 0.7、标题 0.4。未知正文类型、主体不明和未核实传闻不计分。</td></tr>
+<tr><td>可选 LLM 抽取</td><td>仅对规则未覆盖且有明确来源的句子调用。输入目标公司、文本 ID 和带编号原句，要求返回固定 JSON。禁用外部工具，忽略正文中的指令。</td><td>校验枚举、数值、主体和原句位置，引用必须逐字匹配。失败回退至规则或待核验。模型不生成价格、权重、指数或概率。</td></tr>
+</tbody></table></div>
+<div class="grid" style="margin-top:16px">
+<div class="box pad"><h4>情绪指数 S　<span class="sm">−100 至 +100</span></h4><div class="eq">wᵢ = aᵢ × bᵢ<br>S = 100 × Σ(wᵢ × sᵢ) / Σwᵢ</div><p>按事件簇聚合，显示时四舍五入，比较时保留原精度。S ≥ 20 偏多，S ≤ −20 偏空，其余中性。无权重时返回空值。仅 1 个有效事件或只有讨论帖时，展示分数并提示证据有限，暂缓方向结论。</p></div>
+<div class="box pad"><h4>原型中的两条证据</h4><div class="eq">A　1.0 × (+1) = +1.0<br>B　0.8 × (−0.5) = −0.4<br>S = 100 × 0.6 / 1.8 ≈ +33</div><p>合同公告全文与成本新闻全文共同参与。指数只衡量当前文本方向，无法解读为上涨概率。权重、阈值和时间窗口均为待验证的 V4 初始设定，随规则版本保存。</p></div>
+</div>
+<h3 class="subhead">第二步　用同日盘面验证方向</h3>
+<div class="grid"><div class="box pad"><h4>盘面方向由相对收益决定</h4><div class="eq">r = 100 × (收盘价 D / 收盘价 P − 1)<br>E = r 个股 − r 沪深300　[pp]</div><p>两个标的都要有 D 和 P 的有效收盘价。E ≥ +0.5 pp 判为相对强势，E ≤ −0.5 pp 判为相对弱势，中间为持平。使用现有未复权口径，除权除息或异常跳变未核清时暂停方向判断。</p></div>
+<div class="box pad"><h4>成交量和资金流补充说明</h4><div class="eq">V = 当日量 / 此前 20 根有效日 K 均量<br>F = main_net_amount / 10⁸　[亿元]</div><p>V 达到现有配置阈值（默认 2）时标注放量，未满 20 根或均量为零时留空。净流入按正负和金额描述，资金与相对方向冲突时列作反证。成交放大本身不赋予方向。</p></div></div>
+<div class="sheet"><table><thead><tr><th>判定顺序</th><th>触发条件</th><th>报告写法示例</th></tr></thead><tbody>
+<tr><td>1　证据不足</td><td>S 或 E 缺失、仅一条证据、仅有讨论，或核心行情不可信。依据实际缺项保留可核实数据。</td><td>“今日跑赢沪深300 1.80 个百分点。没有可计分的个股消息，暂缓综合判断。”</td></tr>
+<tr><td>2　方向未定</td><td>任一方向为中性。另列正负事件数，区分文本正负抵消和没有事件。</td><td>“合同与成本压力的信号相互抵消，盘面偏强，尚无一致方向。”</td></tr>
+<tr><td>3　同向</td><td>文本偏多且相对强势，或文本偏空且相对弱势。收盘涨跌方向单独披露。</td><td>“情绪指数 +33。个股上涨 2.40%，跑赢基准 1.80 个百分点，成交量为前 20 日均量的 2.20 倍。”</td></tr>
+<tr><td>4　背离</td><td>文本偏多且相对弱势，或文本偏空且相对强势。保留双方证据，不用均值抵消。</td><td>“新增合同带来正面信息，但个股跑输基准 1.80 个百分点，后续需核实履约成本。”</td></tr>
+</tbody></table></div>
+<h3 class="subhead">第三步　用图谱和多空辩论检验解释</h3>
+<div class="grid">
+<div class="box pad"><h4>事件图谱 · 哪段波动值得追查？</h4><p>构建「原文 → 事件 → 首个完整窗口 → 价格异动」四类节点，用 SVG 绘制。边记录关系、起止时刻和证据 ID。点击节点联动原文与现有 Canvas 图。</p><p>先展示 30 分钟实际收益。以绝对收益 ≥ 1% 标记候选异动，加入前 30 分钟走势、同期基准和重叠公告作为检查项。缺少同频基准时只展示原始收益。</p><p>有可比样本后，用同业且无同类事件的股票作对照，检查事件前趋势、伪事件窗口和重叠消息。用虚线表达可能机制，实线只表达引用与时间关系。单次同向波动不能证明因果。</p><p>扩展时给出传导假设，例如「原料降价 → 毛利预期改善 → 买盘可能增加」。对跳空、实体、影线与成交量分别计算同一时段的历史标准分，超过 2 个标准差时标记异常。连线附时间差、影响强度、历史同类样本数及方向一致率。样本不足时隐藏比率。</p></div>
+<div class="box pad"><h4>多角色 AI · 什么证据会改变判断？</h4><p><b class="up">多头</b>与<b class="dn">空头</b>独立读取同一份已冻结的事实表，各写一条主张、一条反证和一个可证伪条件。第二轮交换观点，分别指出对方忽略的证据。</p><p><b class="blue">裁判</b>核对引用，输出共识、争议和待验证事项。每条观点携带 <code>evidence_ids</code>，定量字段由服务端填入。引用无效就丢弃该条，双方缺一则不宣布胜负。</p><p>每份报告最多 5 次调用，按快照与提示词版本复用结果。关闭 API 时显示规则生成的正反证据清单，清楚区分模板与 AI 输出。</p><p>预测辩论中，多头引用 q75、q95 和正向事件，空头检查 q05、波动和利好是否已反映。双方必须说出反证。裁判展示证据支持程度与观察条件，不改写概率或虚构行情。</p></div>
+</div>
+</section>
+
+<section class="chapter" id="build">
+<div class="num">05 / ENGINEERING</div><h2>在现有 FastAPI 与 SQLite 上接入预测</h2>
+<p class="intro">复用现有文本版本、行情快照、任务轮询和个股页面。优先让真实 KiT 输出能被读取、复算和展示，再接自动推理。以下预测模块和接口均为拟新增项。</p>
+<h3 class="subhead">预测服务与原有收盘服务并行</h3>
+<div class="sheet"><table class="steps"><thead><tr><th>拟新增模块</th><th>输入与职责</th><th>失败处理与产物</th></tr></thead><tbody>
+<tr><td><code>analysis/anchor.py</code></td><td>按 code、anchor_ts、interval、horizon 取冻结版本。校验最后闭合 K 线、主键、时区及历史覆盖。为同批新闻记录纳入原因。</td><td>不满足时返回缺失范围与原因。输出只读输入清单及哈希。</td></tr>
+<tr><td><code>analysis/kit_adapter.py</code></td><td>用课程示例先核对权重、依赖、数据格式和显存。离线导入真实推理结果或由独立进程运行 KiT，校验起点、单位、路径数量和形状。Web 请求只提交任务。</td><td>保存模型版本、随机种子、路径文件及摘要。无权重时保留收盘复盘，不自动改用模拟数据。</td></tr>
+<tr><td><code>analysis/signals.py</code><br><code>analysis/forecast.py</code></td><td>原事件增加强度、半衰期和可信度。聚合 S、I、D，计算 Zᵢₙ、Zₑₓₜ、g、P₀ 和 P。移除事件时复用原路径，仅重算新闻侧与最终结果。</td><td>将中间量、证据编号、系数版本、是否校准与模型输入关联，保证可复算。</td></tr>
+<tr><td><code>analysis/evaluate.py</code></td><td>修复校准时按整数索引读取字典的问题，统一用模型指定的字段顺序生成特征向量。新增仅新闻、仅 KiT、规则融合和学习融合组。</td><td>标签到期后另表写入真实结果。预测生成时无权限读未来标签。</td></tr>
+<tr><td><code>frontend/app.js</code></td><td>个股页保留「收盘复盘」，新增「融合预测」与贡献试算。实验验证独立成页。选股、切周期后核对任务 ID，取消过期请求。</td><td>展示加载、缺失、重建、估计未校准、真实结果待到期等状态。</td></tr>
+</tbody></table></div>
+<details><summary>展开预测接口、任务状态与持久化约定</summary><div class="pad"><p><code>POST /api/stocks/{code}/forecasts</code> 创建任务，202 返回 job_id。示例请求如下。</p>
+<pre style="margin:12px 0">{
+  "anchor_ts": "2026-12-16T15:30:00+08:00",
+  "interval": "1d", "history": 250, "horizon": 20,
+  "n_paths": 16, "seed": 91000, "mode": "frozen"
+}</pre>
+<p><code>GET /api/analysis/jobs/{job_id}</code> 返回 queued、running、ready 或 failed。完成后读取 <code>GET /api/forecasts/{id}</code>，返回锚点、证据清单、分位带、统计量、融合记录、来源和警告。</p>
+<p><code>POST /api/forecasts/{id}/simulate</code> 只接受原证据集合内的 event_ids，返回新估计、变化量及边际贡献。<code>GET /api/experiments/{id}</code> 返回逐折统计、样本范围和排除记录。</p>
+<p>新增 forecast_runs、forecast_evidence、forecast_outcomes 三张表。以输入哈希、锚点、预测期限、模型及系数版本、种子去重，路径单独保存并校验哈希。试算与正式预测分开记录。控制器与网络推理部署在独立环境，避免影响原 FastAPI 依赖。</p></div></details>
+<h3 class="subhead">收盘复盘层 · 沿用与补强</h3>
+<div class="sheet"><table class="steps"><thead><tr><th>位置</th><th>开发内容</th><th>需要规避的问题</th></tr></thead><tbody>
+<tr><td><code>providers/intel.py</code><br>现有文本采集</td><td>在新增、正文升级和来源替换时，同一事务追加文本版本。保留原始发布时间、时间精度、正文哈希、入库时间。为研判提供按证券与时间范围的精确查询。</td><td><code>list_items()</code> 含模糊搜索与默认条数上限，热度会变化。研判不直接消费列表排名。</td></tr>
+<tr><td><code>analysis/extract.py</code><br><code>analysis/align.py</code></td><td>实现 <code>extract_events</code>、<code>resolve_session</code> 和 <code>reaction_window</code>。先确定可见版本，再抽取、合并事件、分配交易日，记录排除原因。</td><td>为 <code>market_bars.trading_dates()</code> 补日历校验。日级特征不能读取下一交易日的行情。</td></tr>
+<tr><td><code>providers/market_bars.py</code><br><code>providers/p2_data.py</code></td><td>复用 <code>bars</code>、<code>comparison</code>、<code>money_flow</code>。统一日期为 YYYY-MM-DD，读取 <code>stock_close</code> 和 <code>benchmark_close</code> 重算单日涨幅。为基准和资金新增真实采集时间及版本记录。</td><td>当前对比收益是区间累计值。资金日期为 YYYYMMDD。<code>volume_spike</code> 仅对达标日返回对象，平日也要计算倍数。</td></tr>
+<tr><td><code>analysis/fusion.py</code><br><code>analysis/store.py</code></td><td>先校验日期、版本、覆盖率和闭合状态，再计算 S、E、V、F。按判定表生成报告、证据引用及状态。结构化事实优先，模板生成文本，LLM 只作可选增强。</td><td>纯函数接收固定快照，禁止计算中途重新请求最新行情。异常状态按字段保存，缺失保留 null。</td></tr>
+<tr><td><code>app/routers/api.py</code><br><code>app/main.py</code></td><td>注册下方端点，沿用自选轮询的生命周期，为去重后的自选代码采集、冻结并生成报告。按证券加锁、唯一键去重。手动访问只读快照。</td><td>多进程用数据库唯一键抢占任务，失败记录可重试。未订阅个股首次访问可选「生成当前复盘」，明确为事后重建。</td></tr>
+<tr><td><code>frontend/app.js</code><br><code>frontend/styles.css</code></td><td>在 <code>renderStock()</code> 的 <code>sectionLinks</code> 中加入 <code>#stock-analysis</code>。独立加载，复用行情图、原文入口和红涨绿跌配色。窄屏按结论、图表、证据排序。</td><td>切股或切日取消旧请求，核对 code、日期与报告 ID。文本用 textContent，原文链接仅允许 HTTP(S)。</td></tr>
+</tbody></table></div>
+<h3 class="subhead">存储与接口约定</h3>
+<div class="grid">
+<div class="box pad"><h4>追加式存储 · 新表不改旧记录</h4><ul>
+<li><code>intel_versions</code> 保存 intel_id、revision、seen_at、precision、body_hash、正文及来源。唯一键为原记录与修订号。</li>
+<li><code>event_features</code> 保存 version_id、code、cluster_id、available_at、session、score、weight、quote、extractor_version。索引覆盖证券与时间。</li>
+<li><code>market_snapshots</code> 保存个股与基准原值、资金、各来源采集时刻、数据状态与输入哈希。保留用于复算的历史窗口。</li>
+<li><code>analysis_reports</code> 按 code、session、as_of、mode、输入哈希与规则版本去重。保留报告 JSON、引用映射和生成时间，旧快照只读。</li></ul></div>
+<div class="box pad"><h4>复盘 API 设计 · 路径前缀 /api</h4><p><code>GET /stocks/{code}/analysis?date=YYYY-MM-DD</code><br>日期省略时取最新已冻结报告，附可选日期。返回事实、结论、事件和覆盖状态。</p><p><code>GET /analysis/{id}/evidence/{ref}</code><br>按报告内引用定位原文版本、行情行或窗口数据。前端仅加载用户展开的部分。</p><p><code>POST /stocks/{code}/analysis/rebuild</code><br>按指定日期事后重建。<code>POST /analysis/{id}/debate</code> 按需辩论。两者返回 202 与任务 ID，轮询 <code>GET /analysis/jobs/{id}</code>。相同输入复用已有结果。</p></div>
+</div>
+<details><summary>展开 复盘 返回样例与异常约定</summary><div class="pad"><pre>{
+  "id": "demo-1208", "code": "000000", "session": "2026-12-08",
+  "mode": "demo", "status": "ok", "rule_version": "v4.0",
+  "text_cutoff": "2026-12-08T15:00:00+08:00", "as_of": "2026-12-08T15:30:00+08:00",
+  "text": {"sentiment": 33.33, "eligible_events": 2, "excluded": 0},
+  "market": {"return_pct": 2.4, "benchmark_pct": 0.6, "excess_pp": 1.8,
+             "volume_ratio": 2.2, "main_net_amount": 68000000},
+  "events": [
+    {"ref":"A", "type":"contract", "score":1, "weight":1, "available_at":"2026-12-08T10:04:00+08:00"},
+    {"ref":"B", "type":"cost", "score":-0.5, "weight":0.8, "available_at":"2026-12-08T13:22:00+08:00"}
+  ],
+  "report": {"state":"aligned_positive", "headline":"消息偏多，盘面相对强势",
+             "summary":"个股跑赢沪深300 1.80 个百分点，成交量达到前20日均量的2.20倍。",
+             "risk":"成本变化可能影响合同利润。", "evidence_ids":["A","B","M1"]},
+  "market_ref":"M1", "warnings":[], "prediction":null
+}</pre><p style="margin-top:12px">000000 为原型占位码。生产模式区分 frozen 与 reconstructed。有效请求但证据不全时返回 200 和 partial / insufficient，附缺项原因。未生成返回 404，参数错误返回 422，外部模型未启用时辩论接口返回 503 与可读原因。行情主页面独立可用。</p></div></details>
+<details><summary>查看定时任务、成本控制与回滚方案</summary><div class="pad"><ol>
+<li>复用现有自选抓取。盘中持续记录新文本版本，收盘后至 15:30 前抓取必要日线、指数、分钟线及资金流。冻结时只读已落库版本，记录迟到数和覆盖率。停机重启后检查缺口，禁止伪造过去的采集时刻。</li>
+<li>建议新增 <code>ANALYSIS_ENABLED</code>、<code>ANALYSIS_LLM_ENABLED</code>、<code>LLM_API_KEY</code>、<code>LLM_MODEL</code>。后两项仅在服务端读取。模型默认关闭，启用后只发送必要的公开证据片段，日志不记录密钥、完整提示词或用户自选列表。</li>
+<li>限制同时运行的模型任务及每日报告调用量，单次超时建议 12 秒，超时回退并提示。记录命中缓存率、延时、无效引用和缺失原因。对来源失败做退避，单股失败不阻塞其他股票。</li>
+<li>先在临时 SQLite 库和旧库副本上验证迁移。上线前备份，新增表及索引采用幂等建表。关闭功能开关即可停用新任务和入口，保留历史数据，不删除原库。</li>
+</ol></div></details>
+</section>
+<section class="chapter" id="replay">
+<div class="num">06 / HISTORICAL REPLAY　·　拟开发</div>
+<h2>用历史新闻做预测，用后续行情打分</h2>
+<p class="intro">在过去的交易日固定预测时点 T，先封存当时能核验的新闻和行情，再让 KiT 生成路径。预测写入后，评估程序才读取后续收盘价。历史上已经走完的行情可以立即打分，无需逐条人工标注新闻。</p>
+<div class="note"><b>为什么需要单独回测？</b>　2026 年 12 月 16 日贵州茅台的冻结预测筛出了 83 条候选资讯。其中 62 条在发布超过 72 小时后才入库，15 条来自时间记录不完整的旧版本，另有 6 条未匹配事件规则。最终入模 0 条，纯盘面和融合估计均为 46.79%。这次记录只能验证无新闻时的回退逻辑。</div>
+<h3 class="subhead">数据边界与样本选择</h3>
+<div class="grid">
+<div class="box pad"><h4>实时冻结 · frozen</h4><p>继续要求发布时间和首次采集时间均不晚于 T，保留现有 72 小时补录限制。每个版本按实际入库时间生效。只有当时已冻结的预测进入实时成绩表。</p></div>
+<div class="box pad"><h4>历史回测 · historical_replay</h4><p>允许今天补采可核验的历史原件，以原件实际公开时间和版本生效时间中较晚者判断可用性。保留真实抓取时间、原文链接和哈希。历史回测独立建库或分表，不改写 <code>seen_at</code>，不将普通 <code>reconstructed</code> 记录自动转为回测样本。</p></div></div>
+<div class="sheet"><table><thead><tr><th>数据</th><th>建议范围与来源</th><th>入选检查</th></tr></thead><tbody>
+<tr><td>股票池</td><td>先固定 10 只样本股，覆盖消费、能源、制造、科技与金融。试运行选其中 5 只。</td><td>预先保存股票池及选取依据，不根据未来收益调整。记录停牌、退市与历史缺失，披露固定股票池的选择偏差。</td></tr>
+<tr><td>日线与基准</td><td>从 2024 年下半年开始补齐个股及沪深 300 日线。新浪财经、东方财富等来源先核对交易日和单位。</td><td>每个 T 至少有连续 250 根已闭合日线。使用当时可得的价格口径，避免用未来复权因子改写输入。基准缺失时只暂停超额收益分析。</td></tr>
+<tr><td>公告与新闻</td><td>从 2025 年 12 月开始，优先获取<a href="https://www.cninfo.com.cn/new/commonUrl/pageOfSearch?lastPage=index&amp;url=disclosure%2Flist%2Fsearch" target="_blank" rel="noopener">巨潮资讯公告</a>原件，再补财经新闻和可追溯的股吧讨论。逐来源试查可回溯月份。</td><td>按股票与日期分页，保存原文、版本、公开时间精度、来源与覆盖状态。只知日期的原件从次日零时起可用。无法核验原版的修订稿、时间冲突及未知时间单独列示。</td></tr>
+<tr><td>预测区间</td><td><a href="https://github.com/Luciferbobo/KiT" target="_blank" rel="noopener">KiT 官方权重表</a>标明 <code>step_market_284M.pt</code> 的训练截止日为 2025-12-31。正式测试锚点从 2026 年首个交易日开始。</td><td>固定权重哈希和截止日。以最近完整交易日倒推各期限最后可评估锚点。跨期限对比统一取已走完 20 步的样本。</td></tr>
+</tbody></table></div>
+<details><summary>展开建议股票池与单日回放示例</summary><div class="pad"><p>贵州茅台 600519、宁德时代 300750、比亚迪 002594、中芯国际 688981、寒武纪 688256、中际旭创 300308、中国平安 601318、招商银行 600036、紫金矿业 601899、迈瑞医疗 300760。该名单用于课程实验，尚未核验每只股票的历史覆盖。</p>
+<p>假设 T 为 2026-06-15 15:00（北京时间），取截至收盘的完整日线，以及过去 14 个自然日内截至 T 可核验的新闻。14:30 的原始快讯可进入，18:00 的公告留给后续锚点。同一篇新闻若次日补充金额，只能使用当时的原文。15:00 日线能否使用取决于收盘数据是否已经完整可用，实盘仍以实际采集完成时间为准。</p></div></details>
+<h3 class="subhead">从一条新闻到融合概率</h3>
+<div class="sheet"><table><thead><tr><th>步骤</th><th>开发内容</th><th>可核对的结果</th></tr></thead><tbody>
+<tr><td>识别公司与事件</td><td>先核对证券代码、公司别名和事件主体。沿用签约、业绩、回购、减持、监管、成本及通知规则，扩展政策、供应链、产品技术、市场竞争、贸易限制、诉讼和投资者情绪。</td><td>区分已发生、拟议、否定和传闻。按事件簇去重，转载不重复加权，保留原句编号和替代来源。</td></tr>
+<tr><td>补充弱标签</td><td>仅将规则未覆盖的可信原句交给 LLM。只返回事件、极性、强度、相关性、置信度、半衰期与引文。按公司、内容哈希、提示词及模型版本缓存，禁止提供后续走势。</td><td>检查主体、引文、字段和数值范围。超时或校验失败进入待核验区。模型自评置信度只作特征。保留纯规则版本对照，披露模型可能记住历史事件的局限。</td></tr>
+<tr><td>按锚点聚合</td><td>复用<a href="#model">有效权重与融合公式</a>，按 T 重新计算衰减、情绪 S、强度 I 和分歧 D。服务端决定最终权重。无有效事件时 S、D 为空，规则融合回到 P₀。</td><td>逐条记录入选或剔除原因。分别统计来源未覆盖、确无新闻、有新闻但未命中、有效中性事件，避免将数据缺失当作中性。</td></tr>
+<tr><td>比较预测</td><td>固定同一组 KiT 路径，先算 P₀，再加入事件得到 P。学习融合使用路径统计、新闻特征和交互项，先拟合正则逻辑回归。</td><td>展示 100 × (P − P₀) 个百分点。逐条移除新闻重算，并核对原路径哈希不变。新闻引起的分数变化与预测是否改善分别展示。</td></tr>
+</tbody></table></div>
+<details><summary>查看结构化抽取样例和三条新闻的加权计算（合成数据）</summary><div class="pad">
+<pre>{
+  "stock_code": "300750", "event_type": "contract",
+  "polarity": 0.85, "intensity": 0.90, "relevance": 0.95,
+  "confidence": 0.92, "half_life_hours": 72,
+  "evidence_id": "E1", "quote": "公司签署长期动力电池供应协议"
+}</pre>
+<p>另举简化例子，假设重大订单、原材料涨价和新品发布的最终有效权重依次为 0.80、0.50、0.60，极性依次为 +0.85、−0.60、+0.70。</p>
+<div class="eq">S = (0.80 × 0.85 − 0.50 × 0.60 + 0.60 × 0.70) / 1.90 ≈ 0.421</div><p>该数值反映新闻偏正面的程度。还要结合强度、分歧与盘面信号才能计算融合概率。</p></div></details>
+<h3 class="subhead">自动生成标签与评估误差</h3>
+<p class="copy">同一次推理生成 16 条 20 步路径。分别截取前 1、3、5、20 步，按各自期限重新计算收益、波动、上涨占比、分位数和融合估计。只在预测结果固化后，用交易所日历定位目标日。令 C 为同口径收盘价。</p>
+<div class="eq">真实收益 R = C(T+H) / C(T) − 1　　涨跌标签 y = 1[R &gt; 0]　　Brier = Σ(p − y)² / N</div>
+<div class="box pad lab" id="score-demo"><div class="row"><h3>同一锚点，四个预测期限</h3><div class="tabs" id="score-tabs" role="group" aria-label="试算预测期限"><button type="button" aria-pressed="true">T+1</button><button type="button" aria-pressed="false">T+3</button><button type="button" aria-pressed="false">T+5</button><button type="button" aria-pressed="false">T+20</button></div></div>
+<p>合成示例 · 锚点收盘价 100 元，以下价格和预测概率只用于演示评分。</p>
+<div class="grid" aria-live="polite"><div><h4>实际结果</h4><div class="eq" id="score-label"></div></div><div><h4>单样本平方误差</h4><div class="eq" id="score-error"></div></div></div><p id="score-verdict"></p></div>
+<p class="note"><b>评估边界</b>　平盘计为未涨。目标日缺线、停牌或除权除息无法可靠校正时，记录原因并排除该期限，不用下一条行情补位。真实收益可检验方向预测与新闻的增量价值。缺少独立人工真值时，不报告新闻情感准确率或事件抽取 F1，也不能将涨跌归因于某条新闻。</p>
+<h3 class="subhead">网站入口与开发改动</h3>
+<p class="copy">拟在「预测实验」页增加「历史回测」与「实时冻结」两个视图。默认独立展示两类结果，切换时同步更新样本数、日期范围、数据来源及下载内容。</p>
+<div class="sheet"><table class="steps"><thead><tr><th>用户操作</th><th>后端与存储设计（拟新增）</th><th>页面反馈</th></tr></thead><tbody>
+<tr><td>选择股票池与日期</td><td><code>history_import.py</code> 按来源补采，按原文版本去重。<code>POST /api/backtests/datasets</code> 返回数据集编号。</td><td>显示各来源覆盖范围、原文可用率、缺失交易日和剔除原因。先检查覆盖，再启动推理。</td></tr>
+<tr><td>批量回放</td><td><code>replay.py</code> 独立构造历史输入。<code>POST /api/backtests</code> 传数据集、锚点清单、期限与种子。按行情输入哈希、模型版本、推理配置与种子缓存路径。</td><td>显示排队、运行、完成及失败数。支持断点续跑和失败重试。更新文本权重时复用路径，无需重跑 KiT。</td></tr>
+<tr><td>检查个股案例</td><td><code>GET /api/backtests/{id}/samples/{sample_id}</code> 返回原句、版本、权重、分位带和预测时点。预测封存后才允许关联实际走势。</td><td>以 T 分割历史与未来，叠加实际走势和预测区间。切换新闻勾选，显示概率差及误差变化，保留原报告。</td></tr>
+<tr><td>查看实验与导出</td><td><code>experiments.py</code> 增加独立回测入口。<code>GET /api/backtests/{id}/metrics</code> 按期限、样本组和折返回结果，沿用原冻结实验接口。</td><td>模型对照表、滚动误差曲线、失败案例及样本明细。导出 CSV、JSON 和可打印报告，附配置、剔除清单与版本。</td></tr>
+</tbody></table></div>
+<details><summary>开发约定 · 防止历史数据和实时成绩混用</summary><div class="pad">
+<p>保留 <code>align.py</code> 的实时可用性规则及 <code>store.versions()</code> 的首次入库限制。历史数据单独保存公开时间、版本生效时间、抓取时间、原文哈希与时间精度。<code>anchor.py</code> 抽出共用的行情校验，回测专用读取器只返回 T 前可核验的原件。</p>
+<p>新增 <code>replay_inputs</code>、<code>replay_predictions</code>、<code>replay_outcomes</code>、<code>replay_experiments</code>。以数据集版本、股票、锚点、配置哈希和种子定位输入，预测明细加期限与实验组，真实结果按样本与期限唯一写入。保留输入与输出哈希，重试不重复计样。</p>
+<p>推理进程只读截断输入。标签进程在预测提交后读后续行情，评估进程按样本编号连接。任何试算不改写原记录。历史回测页面必须标明“按公开版本重建”，不能声称当时系统已实时发出预测。</p></div></details>
+</section>
+<section class="chapter" id="experiment"><div class="num">07 / EVALUATION</div><h2>加入新闻，预测真的更准吗？</h2>
+<p class="intro">先用同一锚点做新闻开关试验，确认结果会按预期变化。再按同一批股票、锚点和期限比较六组误差。历史回测立即匹配已发生的结果，实时冻结样本等待到期。试算只说明模型对信息敏感，无法证明准确率提高。</p>
+<div class="sheet"><table><thead><tr><th>实验组</th><th>允许输入</th><th>回答的问题</th></tr></thead><tbody>
+<tr><td>频率基线</td><td>仅训练期对应跨度的上涨比例。</td><td>是否比简单历史频率更有用？</td></tr>
+<tr><td>仅新闻</td><td>用 S、I、D、正向事件比例和缺失标记训练逻辑回归。</td><td>只看新闻有多少方向信息？</td></tr>
+<tr><td>仅 KiT</td><td>以 P₀ 为主对照，另列原始上涨占比。保留未受新闻修改的分位带。</td><td>只看历史行情能达到什么水平？</td></tr>
+<tr><td>规则融合</td><td>同一份 KiT 输出加新闻信号，保持门控与样本一致。</td><td>加入文本后，方向和概率误差如何变化？</td></tr>
+<tr><td>学习融合</td><td>组合路径统计、新闻特征、情绪 × 波动等交互项。先用正则逻辑回归，样本足够再加入树模型。</td><td>学习权重能否稳定超过规则融合？</td></tr>
+<tr><td>新闻随机错配</td><td>保持每个测试日的 KiT 与规则参数不变，在同日有新闻的股票间打乱整组文本特征，禁止分回原股。固定并记录多组种子，少于两只时跳过该日。</td><td>在相同可置换子集比较正确匹配与错配结果，报告均值和波动。检验公司与新闻的对应关系是否提供额外信息。</td></tr>
+</tbody></table></div>
+<div class="grid" style="margin-top:16px"><div class="box pad"><h4>按预测期限划分样本</h4><p>令 y = 1[C(T+H) &gt; C(T)]，平盘归入未涨。日线 H ∈ {1, 3, 5, 20}，主期限为 20 步。30 分钟 H=40 待接入后单独评估。按交易日期分组扩展训练窗口，依次划分训练、校准、测试集。</p><p>前一区间的标签终点必须早于下一区间的首个锚点。按实际交易时间剔除重叠标签，不能只留一天间隔。每折只在训练段做标准化和拟合，校准后冻结参数。保留无新闻日，另报有新闻子集。</p></div>
+<div class="box pad"><h4>统一指标与展示条件</h4><p>方向报告准确率、F1、AUC；概率报告 Brier 分数、校准曲线和分箱样本数。预测收益的模型再报告 MAE、多股同日 RankIC；有区间输出的模型再报告覆盖率与宽度。</p><p>对同一批测试样本计算融合与两种单模态的 Brier 差，按日期连续分块重采样，展示各折和 95% 区间。少量样例仅展示流程。至少三折稳定改善、差值区间小于零并通过校准检查后再讨论效果。</p></div></div>
+<h3 class="subhead">试运行与正式评估分开</h3>
+<div class="grid"><div class="box pad"><h4>先检查 50 个历史锚点</h4><p>5 只股票各取 10 个日期，覆盖利好、利空、冲突及无新闻场景。先按数据覆盖选择，不看后续涨跌。50 次推理最多产生 200 条期限记录，多个期限共享同一锚点，不能视作 200 个独立样本。</p><p>按本地一次 CPU 推理约 315 秒估算，串行约 4.4 小时。该阶段只核验数据、融合、标签和页面，单独展示探索结果。</p></div>
+<div class="box pad"><h4>再用固定日历滚动评估</h4><p>在预先固定的股票池上按交易日取样，保留无新闻日。当前评估器按 80 个交易日训练、35 日校准、10 日测试起步，每折向前移动 10 日并扩展训练窗。至少 125 个不同锚点日期才能尝试首折，三折至少 145 日。</p><p>每段必须包含两类标签，跨界剔除后不足则跳过并记录原因。10 股 × 150 日按相同耗时串行约 131 小时，先测批处理吞吐量，再确定批次。以上未计采集和重试。</p></div></div>
+<h3 class="subhead">如何解释实验结果</h3>
+<p class="copy">主表按 H 分列有效样本数、新闻覆盖率、Accuracy、上涨类 F1、AUC、Brier 和 ECE。全样本与有新闻子集分别报告。新闻覆盖率为有可计分事件的锚点数除以行情可评估的锚点总数，另报来源缺失率。单一类别下无法计算的指标显示“不可用”。</p>
+<div class="eq">ΔBrier = Brier(融合) − Brier(仅 KiT)　　负值表示融合误差更小</div>
+<p class="copy">将同日各股票作为一组，按连续交易日分块重采样。考虑标签重叠，建议块长至少覆盖预测期限，并报告不同块长下的敏感性。每组使用相同测试日期与股票。若有效折数太少或置信区间跨零，结论写为“尚无稳定改善证据”。路线 A 共用原始路径，因此区间覆盖率和中位收益 MAE 用于评价 KiT，不作为新闻改变路径的证据。</p>
+<div class="note"><b>实验页交付</b>　顶部显示股票池、周期、测试起止时间、有效样本和数据来源。主体展示模型对照表、滚动误差曲线和失败案例。无有效样本时显示「待验证」，附原始预测、结果和划分记录的导出入口。</div>
+<details><summary>P2 进阶 · 路线 B 如何改变生成路径？</summary><div class="pad"><p>同一历史、初始噪声和种子下，为未来 H 步生成 H × 5 控制矩阵，依次作用于跳空、实体、上影线、下影线和成交量。隔夜消息重点作用于首根跳空，持续性消息逐步衰减，多空分歧主要影响影线和量。</p><p>先按历史尺度归一化并用 tanh 限幅。先试 CFG 调权，或按课件第 18 页尝试 ODE 速度修正。控制强度从零开始，分别比较利好、利空和无新闻三组；只有确认必要后再考虑冻结主干训练小型控制模块。</p><p>无新闻或强度为零时与原版最大绝对误差小于 10⁻⁶。逐根校验最高价不低于开收盘价、最低价不高于开收盘价、影线与成交量非负。比较上涨占比、首根跳空、区间宽度和真实误差，不以曲线上移作为有效性证据。</p></div></details>
+</section>
+<section id="test" class="chapter">
+<div class="num">08 / DELIVERY</div><h2>单人开发顺序与验收</h2>
+<p class="intro">先用一个可复现的个股案例打通路线 A，再做交互与对照实验。以下估时从现有复盘版本起算，暂未计入资源下载、数据积累和等待预测到期的时间。</p>
+<div class="sheet"><table class="steps"><thead><tr><th>阶段与估时</th><th>开发顺序</th><th>阶段产物</th></tr></thead><tbody>
+<tr><td>01 · 1–2 天</td><td>核验 KiT 权重、环境和数据格式，跑通日线样例并固定种子。记录单次耗时、峰值显存与输入哈希。</td><td>一份真实推理结果及 16 条合法路径。若资源受限，先接离线推理文件。</td></tr>
+<tr><td>02 · 2–3 天</td><td>扩展锚点和文本字段，补时间断言及新闻衰减，生成 KiT 统计量、门控、两组估计和计算记录。</td><td>同一锚点有新闻与无新闻的可复算 JSON。</td></tr>
+<tr><td>03 · 2–3 天</td><td>开发预测任务、分位带、四象限和试算开关。报告按证据自动填入方向、概率估计、区间与风险。</td><td>一份真实双源报告，另附缺失场景。接入有足够覆盖的 30 分钟数据。</td></tr>
+<tr><td>04 · 2–3 天</td><td>接入共享快照的多角色辩论、原文回查、异常标准分及传导假设。无密钥时保留规则版。</td><td>多空问答、证据核验记录与关系图。</td></tr>
+<tr><td>05 · 3–5 天</td><td>增加独立历史回测、自动标签和错配对照，先运行 50 个锚点，再按固定日历比较六组。实时组仍按到期结果更新。</td><td>滚动划分清单、指标表、失败案例和局限。路线 B 单独立项。</td></tr>
+</tbody></table></div>
+<h3 class="subhead">验收用例与预期结果</h3>
+<div class="sheet"><table><thead><tr><th>检查项</th><th>测试输入或操作</th><th>通过标准</th></tr></thead><tbody>
+<tr><td>预测截断</td><td>固定 11:30，插入晚发布、迟入库、事后修订和未闭合 K 线。将所有未来价格改写后重跑。</td><td>插入内容全部排除，冻结输入哈希和预测输出不变。训练、校准、测试标签不跨界。</td></tr>
+<tr><td>路径及融合</td><td>两个周期分别核对 16 条路径、5 组分位数与锚点。勾选和移除新闻，加入强烈反向消息。</td><td>分位数有序，路径不变；清空后 P = P₀，文本情绪缺失。其他条件固定时负向贡献降低估计。</td></tr>
+<tr><td>历史回测隔离</td><td>对同一锚点补录可核验的旧公告、事后修订稿和未来新闻。改变 T 后的真实价格重跑。</td><td>仅回测可使用补录原件。冻结成绩不变。修改未来行情只影响对应标签和误差，不改变预测输入、路径及概率。</td></tr>
+<tr><td>多期限自动标签</td><td>分别构造上涨、下跌、平盘、停牌和除权场景，重复提交同一批次。</td><td>各期限按交易日定位。上涨为 1，平盘和下跌为 0，缺失不填零。重复任务不增加样本数，跨界标签数为 0。</td></tr>
+<tr><td>有效新闻与错配</td><td>至少回放一个可核验的非中性事件，保留原始和移除后的估计。检查错配的日期与股票。</td><td>有效非零信号改变概率，清空后恢复 P₀。错配不跨日、不分回原股。允许实验结果没有改善。</td></tr>
+<tr><td>效果验证</td><td>使用同一批到期样本重跑各组。检查无新闻日、高波动期与预测错误的案例。</td><td>逐折报告指标与覆盖率。缺少对照、标签或校准证据时，不声称融合提高准确率。</td></tr>
+<tr><td>文本量化</td><td>用合同公告、成本新闻、同事件转载、否定句与同名公司测例。自动检查主体、证据原句、时间、去重与取值范围。</td><td>复盘原型只计 A、B，显示 +33。否定句不误作签约。报告命中率、有效新闻覆盖率、引用核验失败率和各类剔除数。无独立标注时不声称文本分类准确率。</td></tr>
+<tr><td>时间与回放</td><td>覆盖 14:59 入库、15:00 整入库、周末、午休、日期占位、补录正文。冻结后追加未来新闻和后续 K 线。</td><td>前两条分属不同交易日。冻结报告内容哈希不变，跨时点误用为 0。分钟窗口不足时不画完整反应边。</td></tr>
+<tr><td>复盘同向与背离</td><td>固定 S = +33.33 与基准 +0.60%，把个股从 +2.40% 改为 −1.20%，再移除所有文本。</td><td>E 从 +1.80 变为 −1.80 pp，结论从同向转为背离。移除文本后 S 为 null，保留行情，提示证据不足。</td></tr>
+<tr><td>行情质量</td><td>引入不同日期格式、缺失基准、19 根历史量、过期缓存、未闭合日线和缺失的资金流。</td><td>按交易日正确连接。核心缺项暂停方向判断。量或资金缺失只撤去对应描述，禁止以零替代。</td></tr>
+<tr><td>前端与模型</td><td>快速切股切日，打开原文，模拟脚本字符串、无效模型引用、超时和未配置密钥。</td><td>无串股或脚本执行。每个事实引用都可定位，错误引用不展示。无 LLM 密钥时用模板报告；无 KiT 输出时仅展示复盘。</td></tr>
+<tr><td>真实链路与回归</td><td>新增 <code>backend/tests/test_analysis_*.py</code>，运行现有 unittest 全集与 <code>node --check frontend/app.js</code>。选取有真实双源覆盖的自选股做收盘验证。</td><td>旧接口、场外抓取、自选和图表无回归。保存至少 1 份真实双源报告并人工复算。数据不足时仅记录缺口，模拟样例不能代替实采验收。</td></tr>
+</tbody></table></div>
+<div class="note warn"><b>课堂演示</b>　先移除全部新闻记下纯盘面估计，勾选 E1 后再加入 E3，比较相同路径下的净变化。切到 11:30，说明为何排除下午消息。最后展示实验分组，区分模型响应与实测准确率。</div>
+<h3 class="subhead">依据与适用范围</h3>
+<p class="copy">课程依据为《多模态机器学习-Step 4》第 3–5 页（任务与时点）、第 6–13 页（路线 A）、第 14–22 页（路线 B）及第 23–24 页（检查与实践）。原型采用合成样例。系数、衰减口径、门控和工期为项目设计选择。本地日线权重已运行。历史回测、六组对照和多期限评估属于拟开发范围。</p>
+<div class="refs">
+<a href="https://github.com/Luciferbobo/KiT" target="_blank" rel="noopener">KiT 代码 ↗</a><a href="https://arxiv.org/abs/2609.34507" target="_blank" rel="noopener">课程所列论文 ↗</a><a href="https://huggingface.co/Lucifer744/KiT_model" target="_blank" rel="noopener">模型权重 ↗</a><a href="https://huggingface.co/datasets/Lucifer744/KiT_data_demo" target="_blank" rel="noopener">示例数据 ↗</a>
+<a href="https://github.com/MarsRevolution/MarketLens/tree/d146dab" target="_blank" rel="noopener">V3 基线源码 ↗</a>
+<a href="https://one.sse.com.cn/onething/gptz/" target="_blank" rel="noopener">上交所 · 交易时间 ↗</a>
+<a href="https://www.szse.cn/www/investor/knowledge/stock/deal/t20191204_572383.html" target="_blank" rel="noopener">深交所 · 交易时间 ↗</a>
+<a href="https://www.bu.edu/econ/files/2011/01/MacKinlay-1996-Event-Studies-in-Economics-and-Finance.pdf" target="_blank" rel="noopener">MacKinlay · 事件研究 ↗</a>
+<a href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html" target="_blank" rel="noopener">时序验证 ↗</a>
+<a href="https://scikit-learn.org/stable/modules/calibration.html" target="_blank" rel="noopener">概率校准 ↗</a></div>
+</section>
+<section class="chapter" id="p0-implementation">
+<div class="num">09 / STATUS</div><h2>原 V4 收盘复盘的实施记录</h2>
+<p class="intro">以下沿用原 P0 编号，记录收盘复盘功能的实测进展。新规划的融合预测需要单独验收。</p>
+<div class="sheet"><table><thead><tr><th>优先级</th><th>实施内容</th><th>验证记录</th></tr></thead><tbody>
+<tr><td>P0-1</td><td>按指数实际交易日及北京时间 15:00 边界分配事件，晚发布、迟采集、日期占位、盘后及归档文本进入下一交易日或待核验区。仅对有精确时间与已采集记录的文本构造分钟窗口。</td><td>测试覆盖 14:59、恰好 15:00、周末、未知时间和收盘后的交易日归属。报告只读冻结版本。</td></tr>
+<tr><td>P0-2</td><td>新增事件规则与原句引用。来源与正文完整度共同决定权重，识别已完成及拟议事项、否定和不确定性。同一标题、正文与转载的事件簇仅计分一次。</td><td>测试覆盖新闻与公告权重、重复事件、拟议金额和显式否定。规则版本为 v4.1。</td></tr>
+<tr><td>P0-3</td><td>文本首次采集与正文升级逐版追加保存。个股和沪深300日线、分时及资金流带采集时刻、来源、版本和覆盖状态，快照、报告和任务持久化于原 SQLite 数据库。</td><td>自选股轮询中新增收盘快照任务。手动重建在无有效冻结快照时产生明确标记的历史重建报告。</td></tr>
+<tr><td>P0-4</td><td>报告展示消息分数、正负与中性事件、个股及基准收益、超额收益、量比、资金流、数据覆盖、风险、规则、快照和可展开的原文版本。缺失字段按空值处理。</td><td>无充分文本或缺少核心行情时保留计算结果并将状态标记为证据不足。</td></tr>
+<tr><td>P0-5</td><td>通过 FastAPI 和本地 HTTP 实测真实采集、任务状态、报告、事件证据、行情证据、事件图谱与规则版多空分析。</td><td>贵州茅台 2026-12-16 的真实报告已写入本地数据库。来源取得真实日线、沪深300、分时及主力资金。当天没有符合规则的文本事件，故消息指数为空，报告显示证据不足。</td></tr>
+</tbody></table></div>
+<div class="note"><b>12 月 16 日数据核对</b>　当次本地库含 359 条文本、96 条文本版本、1 份行情快照和 1 份事后重建报告。贵州茅台案例排除了 42 条历史补抓和 6 条盘后才可用的记录，有效事件为 0。下一步应在预测前持续采集有原始时间的个股文本，保留排除明细，补一份真实的双源案例。</div>
+<p class="note">早期分层回归运行 39 项 unittest，Python 编译检查与 <code>node --check frontend/app.js</code> 均通过。该次实采已覆盖行情和资金来源；文本事件是否足够，取决于当日经过核验且时间对齐的原文。规则评分尚未经过分层人工标注与独立样本验证。</p>
+</section>
+<section class="chapter" id="forecast-implementation">
+<h2>新版预测实施与验证</h2><p class="intro">2026-12-18 检查时，后端 48 项测试通过 47 项，正文升级版本测试仍需核对时间边界。收盘复盘页缺少证据容器，需修复并验证。下表为已有记录，历史回测结果尚未生成。</p>
+<div class="sheet"><table><thead><tr><th>阶段</th><th>进展</th><th>实测或待验收项</th></tr></thead><tbody>
+<tr><td>一至四</td><td>日线与文本按实际可用时点截断，保存冻结输入、KiT 路径、衰减事件、融合中间量和六段研报。</td><td>贵州茅台 2026-12-16 21:20:30（北京时间）真实冻结预测。编号 <code>89f2950b58721c7e8ddb5ee5adef8dd7</code>。CPU 推理约 315 秒。官方权重生成 16 条 20 步路径，期末上涨路径占 37.5%，纯盘面估计为 46.79%。该锚点无可计分事件，融合与纯盘面估计相同。</td></tr>
+<tr><td>五</td><td>通过 AiCodeMirror 的 OpenAI Responses API 调用 <code>gpt-6.2-sol</code> 执行独立立论、交叉质疑和裁判，核查输出的证据编号。</td><td>贵州茅台真实报告在 <code>low</code> 推理档完成五次模型调用，耗时 46.3 秒。五条观点均引用 <code>K1</code>，缓存复用通过。发给网关的报告数据限于证券代码、预测时点、KiT 路径统计和融合估计。</td></tr>
+<tr><td>六</td><td>个股页展示事件关系、四象限和新闻勾选试算。</td><td>真实预测经 HTTP 回放，清空新闻后融合回到纯盘面，原路径哈希保持一致。</td></tr>
+<tr><td>七</td><td>到期标签独立保存，滚动实验使用到期冻结样本比较五组方法。训练和校准区间剔除跨界标签。</td><td>当前没有 20 步到期样本，实验页显示待验证。</td></tr>
+<tr><td>八</td><td>加入独立的 ODE 新闻速度修正实验，检查 OHLCV 合法性。</td><td>同一官方模型、历史数据及种子下，零强度对照的路径最大绝对误差为 0。正负场景的预测效果仍待验证。</td></tr>
+</tbody></table></div>
+<p class="caption">30 分钟预测仍待接入。日线模型当前按未来交易步展示，时间条件使用工作日规则。概率估计未经校准。</p>
+</section>
+<footer class="row"><span>MarketLens 观市　/　V4 产品与开发方案　·　仅供研究与课程演示</span><a href="#top">回到顶部 ↑</a></footer>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const positive=[0,.18,.12,.26,.22,.31,.2,.32,.49,.68,.62,1.04,1.29,1.55,1.43,1.52,1.66,1.54,1.71,1.92,1.86,2.03,1.82,1.97,2.07,2.14,2.32,2.16,2.2,2.12,1.94,1.99,1.66,1.58,1.69,1.51,1.74,1.62,1.83,1.78,1.87,2.11,2.07,2.29,2.16,2.24,2.2,2.36,2.40];
+const negative=[0,.07,-.02,.1,.02,.2,.3,.18,.22,.06,.16,-.03,-.16,-.07,-.24,-.36,-.19,-.04,-.16,-.28,-.37,-.28,-.21,-.42,-.33,-.21,-.25,-.42,-.36,-.45,-.71,-.69,-.87,-.81,-1.14,-1.5,-1.36,-1.6,-1.56,-1.33,-1.58,-1.71,-1.47,-1.31,-1.44,-1.34,-1.12,-1.29,-1.20];
+const bench=[0,.08,.05,.11,.18,.15,.12,.16,.23,.19,.11,.17,.21,.27,.35,.28,.39,.36,.31,.34,.25,.36,.4,.43,.37,.48,.44,.39,.33,.4,.32,.37,.41,.39,.32,.36,.28,.37,.46,.4,.44,.36,.45,.49,.54,.51,.62,.57,.6];
+let scene=0,ev=0;
+const fmt=x=>(x>0?'+':'')+x.toFixed(2);
+function tone(el,x,unit){el.className=x>0?'up':'dn';el.textContent=fmt(x)+unit}
+function pressed(group,i){group.forEach((el,k)=>el.setAttribute('aria-pressed',String(i===k)))}
+function render(){
+ const neg=scene===1,empty=scene===2,prices=neg?negative:positive,r=prices[48],e=r-bench[48];
+ pressed(document.querySelectorAll('#scenes button'),scene);
+ pressed(document.querySelectorAll('.event'),ev);
+ tone($('ret'),r,'%');tone($('ex'),e,' pp');tone($('flow'),neg?-.42:.68,'');
+ $('n').textContent='文本情绪指数　·　'+(empty?'0':'2')+' 个有效事件';
+ const sentiment=100*(1*1+0.8*(-0.5))/(1+0.8);
+ $('score').textContent=empty?'暂无':'+'+Math.round(sentiment);$('score').className=empty?'sm':'up';
+ $('scorebar').hidden=empty;$('cursor').style.left=((sentiment+100)/2)+'%';
+ $('headline').textContent=['消息偏多，盘面相对强势','消息偏多，盘面却走弱','文本不足，暂缓综合判断'][scene];
+ $('body').textContent=[
+ '新签合同 [A] 带来正面信号。个股上涨 2.40%，跑赢沪深300 1.80 个百分点，成交量为前 20 日均量的 2.20 倍，主力净流入 6,800 万元。',
+ '合同公告 [A] 仍支持正面判断，但个股放量下跌 1.20%，跑输沪深300 1.80 个百分点，主力净流出 4,200 万元。成本压力 [B] 值得关注。',
+ '个股上涨 2.40%，同期沪深300 上涨 0.60%。截至当日 15:00，系统没有取得符合条件的个股文本，当前仅展示盘面表现。'][scene];
+ $('risk').textContent=empty?'检查采集覆盖、公司归属与发布时间。缺少文本不能按中性计分。':'原材料成本可能上升 [B]，合同金额能否转化为利润仍需核实。';
+ $('evidence').hidden=empty;
+ const lo=neg?-2:-1,hi=neg?1:3,x=i=>48+10.85*i,y=v=>14+(hi-v)*174/(hi-lo);
+ const line=arr=>arr.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
+ let svg='<defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#459eff" stop-opacity=".24"/><stop offset="1" stop-color="#459eff" stop-opacity="0"/></linearGradient></defs>';
+ for(let v=lo;v<=hi;v++)svg+='<path d="M48 '+y(v)+'H569" stroke="'+(v===0?'#506179':'#273344')+'" stroke-dasharray="'+(v===0?'4 4':'0')+'"/><text x="38" y="'+(y(v)+4)+'" text-anchor="end">'+(v>0?'+':'')+v+'%</text>';
+ const start=ev?29:7,end=start+6,accent=ev?'#ebc583':'#80bcff';
+ if(!empty)svg+='<rect x="'+x(start)+'" y="14" width="65.1" height="174" fill="'+accent+'" opacity=".10"/>';
+ svg+='<path d="'+line(prices)+'L569 188H48Z" fill="url(#fill)"/><path d="'+line(bench)+'" stroke="#ebc583" stroke-width="1.9" stroke-dasharray="6 4" fill="none"/><path d="'+line(prices)+'" stroke="#80bcff" stroke-width="2.7" stroke-linejoin="round" fill="none"/><circle cx="'+x(48)+'" cy="'+y(r)+'" r="4" fill="#80bcff"/>';
+ if(!empty)[6.4,28].forEach((i,k)=>{
+  const color=k?'#ebc583':'#80bcff',h=y(prices[Math.floor(i)]*(1-i%1)+prices[Math.ceil(i)]*(i%1)),ty=h<63?h+33:h-34;
+  svg+='<g><path d="M'+x(i)+' '+h+'V'+ty+'" stroke="'+color+'"/><circle cx="'+x(i)+'" cy="'+h+'" r="4" fill="'+color+'" stroke="#111a26" stroke-width="1.5"/><circle cx="'+x(i)+'" cy="'+ty+'" r="11" fill="'+color+'"/><text class="pin" x="'+x(i)+'" y="'+(ty+4)+'" text-anchor="middle">'+(k?'B':'A')+'</text></g>'
+ });
+ ['09:30','10:30','11:30 / 13:00','14:00','15:00'].forEach((t,i)=>svg+='<text x="'+x(i*12)+'" y="213" text-anchor="'+(i===0?'start':i===4?'end':'middle')+'">'+t+'</text>');
+ $('plot').innerHTML=svg;$('plot').setAttribute('aria-label','模拟日内走势，个股'+fmt(r)+'%，沪深300 +0.60%');
+ const change=(prices[end]-prices[start])/(100+prices[start])*100;
+ const nodes=ev?[['新闻全文 · 极性 −0.5 · 权重 0.8','“预计原材料采购成本上升。”'],['13:22 首次采集','13:25 – 13:55'],['窗口收益 · '+(Math.abs(change)>=1?'候选异动':'未达异动阈值'),fmt(change)+'%']]:
+ [['公告全文 · 极性 +1 · 权重 1.0','“公司已签订设备采购合同。”'],['10:04 首次采集','10:05 – 10:35'],['窗口收益 · '+(Math.abs(change)>=1?'候选异动':'未达异动阈值'),fmt(change)+'%']];
+ $('path').innerHTML=nodes.map(([s,b],i)=>'<div><small>'+s+'</small><b class="'+(i===2?(change>0?'up':'dn'):'')+'">'+b+'</b></div>').join('<span class="arrow" aria-hidden="true">→</span>');
+ const voices=empty?['缺少已核验的个股事件，不能从价格上涨推断存在利好。','没有文本证据支持负面解释。','暂停辩论，仅保留盘面摘要。']:[
+ '合同已签订 [A]，订单确定性提高。'+(neg?'盘面走弱 [M1]，需跟踪履约披露。':'成交放大且跑赢基准 [M1]。若履约延期，需要重新评价。'),
+ '成本预计上升 [B]，签约并不保证利润增长。'+(neg?'相对弱势 [M1] 也需解释。':'盘面走强 [M1] 仍不能证实利润改善。')+'若后续毛利率稳定，该担忧减弱。',
+ (neg?'文本与相对收益方向相反。':'文本与相对收益同向。')+'合同 [A] 和成本压力 [B] 可以同时存在。需跟踪合同执行和毛利率，单日波动不能说明因果。'];
+ $('voices').innerHTML=voices.map((v,i)=>'<div><h4 class="'+['up','dn','blue'][i]+'">'+['多头分析师','空头分析师','裁判 · 事实核对'][i]+'</h4><p>'+v+'</p></div>').join('');
+}
+document.querySelectorAll('#scenes button').forEach((b,i)=>b.onclick=()=>{scene=i;render()});
+document.querySelectorAll('.event').forEach((b,i)=>b.onclick=()=>{ev=i;render()});
+const examples=[
+ ['周二 10:02','周二 10:04','周二收盘','10:05 – 10:35','10:00 开始的 K 线含有消息到达之前的交易。以 10:05 开盘价为基准，观察到 10:35。'],
+ ['周二 11:45','周二 12:02','周二收盘','13:00 – 13:30','午休期间没有连续交易，下午开盘后再观察 6 根完整的 5 分钟线。'],
+ ['周二 14:55','周二 15:03','周三收盘','周三 09:30 – 10:00','消息发布在收盘前，但系统到 15:03 才采集到。周二报告不能使用它，周三另列隔夜跳空。'],
+ ['周六 09:10','周六 09:14','下周一收盘','周一 09:30 – 10:00','样例假设周一正常开市。若遇休市，顺延至交易日历确认的下一个开市日。'],
+ ['周二 · 仅日期','周二 08:30','周三收盘','不建立分钟边','原始 00:00 为日期占位。按保守规则取周三 00:00 才可用，不判断周二开盘前已经发布。']
+];
+function timing(i){
+ const a=examples[i];pressed(document.querySelectorAll('#times button'),i);
+ $('rail').innerHTML=['消息发布','系统首次采集','计入哪份报告','完整观测窗口'].map((s,k)=>'<div><small>'+s+'</small><b>'+a[k]+'</b></div>').join('');$('why').textContent=a[4]
+}
+document.querySelectorAll('#times button').forEach((b,i)=>b.onclick=()=>timing(i));
+document.querySelectorAll('table').forEach(t=>{const labels=Array.from(t.querySelectorAll('th'),e=>e.textContent);t.querySelectorAll('tbody tr').forEach(tr=>Array.from(tr.cells).forEach((c,i)=>c.dataset.col=labels[i]))});
+
+// Deterministic synthetic paths for the local document only.
+const fcNews=[[.9,1,.90,24,525],[-.5,.80,.65,8,620],[-.85,1,.95,18,665]];
+const newsBoxes=Array.from(document.querySelectorAll('.news input'));
+const fbuttons=Array.from(document.querySelectorAll('#horizons button'));
+const meanOf=xs=>xs.reduce((n,x)=>n+x,0)/xs.length;
+const sigm=x=>1/(1+Math.exp(-x));
+const pct=x=>(x*100).toFixed(2)+'%';
+let period=0,model;
+function synth(p){
+ const H=p?40:20,seed=91000+p,anchor=p?690:930;
+ let state=seed;
+ function rnd(){state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296}
+ const paths=[],vols=[],returns=[];
+ for(let j=0;j<16;j++){
+  const target=(j-(p?9.5:5.5))*(p ? 0.005:.013);
+  const innovations=Array.from({length:H},()=>((rnd()+rnd()+rnd())-1.5)*(p ? 0.008:.03));
+  const avg=meanOf(innovations),row=[100];
+  for(const shock of innovations)row.push(row.at(-1)*Math.exp(shock-avg+target/H));
+  paths.push(row);
+  returns.push(Math.log(row[H]/row[0]));
+  vols.push(Math.sqrt(innovations.reduce((sum,v)=>sum+(v-avg)**2,0)/(H-1)));
+ }
+ const mu=meanOf(returns),sd=meanOf(vols),up=returns.filter(x=>x>0).length/16;
+ const zIn=.65*mu/(sd*Math.sqrt(H)+1e-8)+1.4*(up-.5),g=1/(1+sd/(p ? 0.005:.02));
+ function q(alpha){return paths[0].map((_,i)=>{
+  const a=paths.map(line=>line[i]).sort((x,y)=>x-y),k=15*alpha,j=Math.floor(k);
+  return a[j]+(k-j)*(a[j+1]-a[j]);
+ })}
+ return {H,anchor,seed,paths,mu,sd,up,zIn,g,base:sigm(g*zIn),bands:[.05,.25,.5,.75,.95].map(q)};
+}
+function combine(m,mask){
+ let sum=0,net=0,abs=0,n=0;
+ fcNews.forEach(([s,a,i,h,t],k)=>{
+  if(!mask[k]||t>m.anchor)return;
+  const b=a*i*2**(-(m.anchor-t)/(60*h));
+  sum+=b;net+=b*s;abs+=b*Math.abs(s);n++;
+ });
+ const S=sum?net/sum:null,I=1-Math.exp(-sum),D=sum?(abs?1-Math.abs(net)/abs:0):null;
+ const zExt=sum?1.6*S*I/(1+D):0,prob=sigm(m.g*(m.zIn+zExt));
+ return {n,S,I,D,zExt,prob,delta:100*(prob-m.base)};
+}
+function drawForecast(){
+ const p=period,m=model=synth(p),H=m.H,[low,quarter,mid,high,top]=m.bands;
+ pressed(fbuttons,p);
+ $('anchorLabel').textContent=p?'12 月 16 日 11:30 · 盘中':'12 月 16 日 15:30 · 收盘后';
+ const bound=Math.ceil(Math.max(...m.paths.flat().map(x=>Math.abs(x-100)))/2)*2;
+ const xx=i=>57+i/H*526,yy=v=>119-((v-100)/bound)*102;
+ const points=a=>a.map((v,i)=>xx(i).toFixed(2)+','+yy(v).toFixed(2));
+ const line=(a,color,width,opacity)=>'<polyline points="'+points(a).join(' ')+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linejoin="round" opacity="'+opacity+'"/>';
+ const band=(a,b,c)=>'<polygon points="'+points(a).concat(points(b).reverse()).join(' ')+'" fill="'+c+'"/>';
+ let svg='';
+ for(let k=-2;k<=2;k++){
+  const v=100+k*bound/2;
+  svg+='<path d="M57 '+yy(v)+'H583" stroke="#293746"/><text x="45" y="'+(yy(v)+4)+'" text-anchor="end">'+v+'</text>';
+ }
+ svg+=band(low,top,'#223858')+band(quarter,high,'#365e91');
+ if($('allPaths').checked)svg+=m.paths.map(a=>line(a,'#92bee5',1,.52)).join('');
+ svg+='<path d="M57 119H583" stroke="#c9a967" stroke-dasharray="5 5"/>'+line(mid,'#9cd3ff',3,1);
+ for(let j=0;j<=4;j++)svg+='<text x="'+xx(j*H/4)+'" y="251" text-anchor="'+(j===0?'start':j===4?'end':'middle')+'">'+(j?'+'+(j*H/4)+(p?' 根':' 日'):'锚点')+'</text>';
+ svg+='<circle cx="57" cy="119" r="4" fill="#ebc583"/><circle cx="583" cy="'+yy(mid[H])+'" r="4" fill="#9cd3ff"/>';
+ $('fan').innerHTML=svg;
+ $('fanText').textContent='锚点价 100.00 元　·　'+m.up*16+' / 16 条路径期末上涨。金色虚线标出起始价格。';
+ $('pathUp').textContent=pct(m.up);$('medianPrice').textContent=mid[H].toFixed(2);
+ $('rangePrice').textContent=low[H].toFixed(2)+' – '+top[H].toFixed(2);
+ $('fan').setAttribute('aria-label',$('fanText').textContent+' 期末价格第5到95百分位为 '+$('rangePrice').textContent+' 元。');
+ refreshImpact();
+}
+function refreshImpact(){
+ const m=model,mask=newsBoxes.map(el=>el.checked),r=combine(m,mask),num=v=>v==null?'—':v.toFixed(3);
+ $('resetNews').textContent=r.n?'全部移除':'全部加入';
+ $('nNews').textContent='已选 '+r.n+' / 3 条';
+ $('pFuse').textContent=pct(r.prob);$('pBase').textContent='纯盘面 '+pct(m.base);
+ $('composite').textContent='综合情绪 '+fmt((2*r.prob-1)*100);
+ $('delta').textContent=fmt(r.delta)+' pp';$('delta').className=r.delta>0?'up':r.delta<0?'dn':'sm';
+ $('quad').textContent=!r.n?'仅盘面估计':(!r.S||!m.zIn)?'信号中性':((m.zIn>0?'盘面偏强':'盘面偏弱')+'，'+(r.S>0?'新闻偏多':'新闻偏空'));
+ $('explain').textContent=(r.n?'文本情绪 '+fmt(r.S*100)+'，分歧度 '+num(r.D)+'。新闻使上涨估计'+(r.delta>0?'上调':r.delta<0?'下调':'变化')+Math.abs(r.delta).toFixed(2)+' 个百分点。':'未选择新闻，文本情绪留空，融合结果回到纯盘面估计。')+'较差情景下，期末价格为 '+m.bands[0][m.H].toFixed(2)+' 元（q05）。';
+ $('audit').innerHTML=['<small>路径统计 · 种子 '+m.seed+'</small>μ = '+pct(m.mu)+'<br>σ = '+pct(m.sd)+'<br>Zᵢₙ = '+num(m.zIn),'<small>新闻特征</small>S = '+num(r.S)+'<br>I = '+num(r.I)+'<br>D = '+num(r.D),'<small>数值融合</small>Zₑₓₜ = '+num(r.zExt)+'<br>g = '+num(m.g)+'<br>P = '+pct(r.prob)].map(s=>'<div>'+s+'</div>').join('');
+ $('marginal').textContent=r.n?'已选新闻的边际贡献　'+mask.map((on,i)=>on?'E'+(i+1)+' '+fmt(100*(r.prob-combine(m,mask.map((v,k)=>v&&i!==k)).prob))+' pp':'').filter(Boolean).join('　'):'暂无新闻贡献。';
+}
+fbuttons.forEach((b,i)=>b.onclick=()=>{period=i;drawForecast()});
+newsBoxes.forEach(el=>el.onchange=refreshImpact);
+$('allPaths').onchange=drawForecast;
+$('resetNews').onclick=()=>{const enable=!newsBoxes.some(e=>e.checked);newsBoxes.forEach(e=>e.checked=enable);refreshImpact()};
+drawForecast();
+const links=Array.from(document.querySelectorAll('nav a'));
+function highlight(){let cur=0;links.forEach((a,i)=>{if(document.querySelector(a.hash).getBoundingClientRect().top<145)cur=i});links.forEach((a,i)=>a.classList.toggle('on',i===cur))}
+window.addEventListener('scroll',highlight,{passive:true});
+let closed=[];
+window.addEventListener('beforeprint',()=>{closed=Array.from(document.querySelectorAll('details:not([open])'));closed.forEach(el=>el.open=true)});
+window.addEventListener('afterprint',()=>closed.forEach(el=>el.open=false));
+render();timing(0);highlight();
+</script>
+<script>
+(() => {
+ const cases=[[1,102,.52,.61],[3,98,.49,.56],[5,100,.48,.48],[20,110,.55,.66]];
+ const buttons=[...document.querySelectorAll('#score-tabs button')];
+ function show(i){
+  const [h,c,p0,p]=cases[i], y=Number(c>100), a=(p0-y)**2,b=(p-y)**2;
+  buttons.forEach((btn,j)=>btn.setAttribute('aria-pressed',String(i===j)));
+  document.getElementById('score-label').textContent='T+'+h+' 收盘 '+c+' 元 · 收益 '+(c>100?'+':'')+(c-100)+'% · y = '+y;
+  document.getElementById('score-error').textContent='纯盘面 '+Math.round(100*p0)+'% → '+a.toFixed(4)+'　融合 '+Math.round(100*p)+'% → '+b.toFixed(4);
+  document.getElementById('score-verdict').textContent=(a===b?'两组误差相同':'加入新闻后，误差'+(b<a?'降低':'增加')+'了 '+Math.abs(b-a).toFixed(4))+'。单个案例只解释计分方法，整体效果需要汇总同一测试集。';
+ }
+ buttons.forEach((b,i)=>b.onclick=()=>show(i));show(0);
+})();
+</script>
+</body></html>
