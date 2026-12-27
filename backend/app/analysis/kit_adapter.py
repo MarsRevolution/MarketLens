@@ -67,14 +67,21 @@ def default_device() -> str:
     return device
 
 
-def infer(inputs: dict, seed: int) -> dict:
-    inputs = {**inputs, "device": inputs.get("device") or default_device()}
+def environment():
     upstream = Path(os.getenv("KIT_HOME", CACHE / "kit-upstream"))
     default_python = CACHE / "kit-env" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     python = os.getenv("KIT_PYTHON", str(default_python))
     weights = Path(os.getenv("KIT_WEIGHTS", upstream / "ckpt" / "step_market_284M.pt"))
     if not weights.is_file() or not upstream.is_dir() or not Path(python).is_file():
         raise ValueError("KiT 权重或独立推理环境尚未就绪")
+    if not all((weights.parent/name).is_file() for name in ("stats.json","instruments.json")):
+        raise ValueError("KiT 缺少统计参数或标的字典")
+    return upstream,python,weights
+
+
+def infer(inputs: dict, seed: int) -> dict:
+    inputs = {**inputs, "device": inputs.get("device") or default_device()}
+    upstream,python,weights = environment()
     CACHE.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=CACHE) as temporary:
         source = Path(temporary) / "input.json"

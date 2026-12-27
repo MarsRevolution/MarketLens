@@ -24,17 +24,33 @@ function mountStockForecast(code) {
   target.innerHTML = `<div class="research-head"><div><h2 class="section-title">走势预测 · ${escapeHTML(name)}</h2>
     <p class="research-copy">结合近期行情、新闻与公告，估算未来 1 至 20 个交易日收盘价高于基准收盘价的概率。</p></div>
     <form class="forecast-actions"><button class="primary-button">生成预测</button>
-    <a class="inline-link" href="/forecast?case=${code}" data-nav="/forecast?case=${code}">查看历史案例</a></form></div>
+    <a class="inline-link" href="/forecast?case=${code}" data-nav="/forecast?case=${code}">查看历史复盘</a></form></div>
     <p class="research-copy" role="status">正在查找最近一次预测…</p><div data-forecast-result></div>`;
   const form = target.querySelector('form');
   const submit = form.querySelector('button');
   const status = target.querySelector('[role=status]');
   const result = target.querySelector('[data-forecast-result]');
+  const strategy = document.createElement('a');
+  strategy.className = 'inline-link';
+  strategy.textContent = '查看交易信号 →';
+  strategy.href = '/strategy?code=' + encodeURIComponent(code);
+  target.append(strategy);
   let active;
   const display = (value, signal) => {
     status.textContent = `${value.mode === 'reconstructed' ? '历史回放' : '预测时间'} · ${value.anchor_ts.replace('T',' ').slice(0,16)}（北京时间） · 基准收盘价 ${format(value.anchor_close)} 元`;
     submit.textContent='更新预测';
     renderForecast(result, value, signal);
+    target.querySelector('[data-ticket]')?.remove();
+    const ticket = document.createElement('div');
+    ticket.dataset.ticket = '';
+    strategy.before(ticket);
+    forecastRequest('/strategy/forecasts/'+encodeURIComponent(value.id), undefined, signal).then(s=>{
+      const label={BUY:'买入',HOLD:'观望',SELL:'卖出'}[s.signal];
+      ticket.textContent=`${s.anchor_ts.slice(0,10)} · 5 日融合 · 空仓试算　${label} · ${s.reason}　目标仓位 ${(100*s.target_weight).toFixed(1)}%　方向分数 ${(100*s.p).toFixed(2)}%　情感 ${s.S==null?'缺失':s.S.toFixed(2)}　仅供模拟 · 未关联账户，未校验历史回撤锁`;
+      ticket.insertAdjacentHTML('beforeend',manifestView(s.evidence,'B'));
+    }).catch(()=>{ ticket.textContent='本次预测暂无交易信号。'; });
+    strategy.textContent = '查看历史交易信号与回测 →';
+    strategy.href = '/strategy?code=' + encodeURIComponent(code) + '&date=' + value.anchor_ts.slice(0,10)+'&forecast_id='+encodeURIComponent(value.id);
   };
   const initial = new AbortController();
   active = initial;
@@ -72,7 +88,7 @@ function mountStockForecast(code) {
       if (!live() || value.code !== code) return;
       display(value, signal);
     } catch (error) {
-      if (live()) status.textContent = error.message.startsWith('任务仍') ? '预测仍在生成，请稍后回来查看。' : '暂时无法生成预测，请稍后重试或查看历史案例。';
+      if (live()) status.textContent = error.message.startsWith('任务仍') ? '预测仍在生成，请稍后回来查看。' : '暂时无法生成预测，请稍后重试或查看历史复盘。';
     } finally {
       if (live()) submit.disabled=false;
     }

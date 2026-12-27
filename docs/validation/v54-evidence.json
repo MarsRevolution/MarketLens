@@ -1,0 +1,1018 @@
+{
+  "original": {
+    "engine_version": "v5.4-evidence-3",
+    "manifest_hash": "ad87153500325c736ca04c47d295a0c14b98d48ecde453fa0e64259d49b2c1e5",
+    "config": {
+      "code": "600036",
+      "batch": "1bd7e4cfdb2986b04f53d819ff0cd184",
+      "start": "2026-07-13",
+      "end": "2026-11-10",
+      "strategy": "B",
+      "strict_limits": false,
+      "visibility_mode": "reconstructed",
+      "role_policy": "verified_actor_v1",
+      "capital": 100000.0,
+      "entry": 0.55,
+      "exit": 0.45,
+      "sentiment": 0.2,
+      "cap": 0.6,
+      "stop": -0.04,
+      "take": 0.08,
+      "commission": 0.00025,
+      "minimum": 0.0,
+      "transfer": 1e-05,
+      "tax": 0.0005,
+      "slip": 0.001
+    },
+    "qualification": {
+      "total": 138,
+      "accepted": 138,
+      "strict_visible": 0,
+      "exclusions": {},
+      "limits": {
+        "estimated": 81
+      },
+      "mode": "historical",
+      "changed_days": []
+    },
+    "metrics": {
+      "net": 0.030254021721000113,
+      "drawdown": 0.001646489554612511,
+      "peak": "2026-09-04",
+      "trough": "2026-09-07",
+      "recovery": null,
+      "annual": 0.09843560889688852,
+      "sharpe": 3.187048223926742,
+      "calmar": 59.785140222195096,
+      "closed": 1,
+      "open": 0,
+      "win_rate": 1.0,
+      "payoff": null,
+      "avg_weight": 0.03713067623383919,
+      "turnover": 1.2173678999999997,
+      "cost_ratio": 0.0018459782789998485,
+      "excess_hold": -0.12219033148299996,
+      "excess_index": 0.16576416008457984
+    },
+    "benchmarks": {
+      "index": {
+        "available": true,
+        "net": -0.13551013836357972
+      },
+      "hold": {
+        "available": true,
+        "net": 0.15244435320400007,
+        "reason": null,
+        "entry_date": "2026-07-14"
+      },
+      "equal": {
+        "available": true,
+        "net": 0.09381190966399999,
+        "reason": null,
+        "entry_date": "2026-07-14"
+      }
+    },
+    "trade_stats": {
+      "buy_signals": 1,
+      "orders": 2,
+      "buys": 1,
+      "rejected": 0,
+      "lot_short": 0,
+      "deferred": 0,
+      "pending": 0
+    },
+    "costs": {
+      "commission": 30.434197499999996,
+      "tax": 31.2062625,
+      "transfer": 1.2173679,
+      "slip": 121.73999999998486,
+      "realized": 3025.402172100017,
+      "unrealized": 0.0
+    },
+    "checksum": "ab36957713a94b926da904406b6234b1f2e67a6323cab88517e2476f308d1dc8",
+    "run_id": "9c814b5dd8068127bdf5951d2aa6578ad3398d95ea3edd535ed7ed8eefdc102b",
+    "signals": [
+      [
+        "2026-08-28",
+        "BUY"
+      ],
+      [
+        "2026-09-04",
+        "SELL"
+      ]
+    ]
+  },
+  "strict_time": {
+    "engine_version": "v5.4-evidence-3",
+    "manifest_hash": "54c40ed253a6e076f165fd0f8db4c0042e8154eb9e460036bdd3d2ed4c01c80d",
+    "config": {
+      "code": "600036",
+      "batch": "1bd7e4cfdb2986b04f53d819ff0cd184",
+      "start": "2026-07-13",
+      "end": "2026-11-10",
+      "strategy": "B",
+      "strict_limits": false,
+      "visibility_mode": "strict",
+      "role_policy": "verified_actor_v1",
+      "capital": 100000.0,
+      "entry": 0.55,
+      "exit": 0.45,
+      "sentiment": 0.2,
+      "cap": 0.6,
+      "stop": -0.04,
+      "take": 0.08,
+      "commission": 0.00025,
+      "minimum": 0.0,
+      "transfer": 1e-05,
+      "tax": 0.0005,
+      "slip": 0.001
+    },
+    "qualification": {
+      "total": 138,
+      "accepted": 0,
+      "strict_visible": 0,
+      "exclusions": {
+        "NOT_SEEN_AT_CUTOFF": 138
+      },
+      "limits": {
+        "estimated": 81
+      },
+      "mode": "historical",
+      "changed_days": [
+        "2026-07-20",
+        "2026-07-21",
+        "2026-07-22",
+        "2026-07-23",
+        "2026-07-24",
+        "2026-07-27",
+        "2026-07-28",
+        "2026-07-29",
+        "2026-07-30",
+        "2026-07-31",
+        "2026-08-03",
+        "2026-08-04",
+        "2026-08-05",
+        "2026-08-06",
+        "2026-08-07",
+        "2026-08-10",
+        "2026-08-11",
+        "2026-08-12",
+        "2026-08-28",
+        "2026-08-31",
+        "2026-09-01",
+        "2026-09-02",
+        "2026-09-03",
+        "2026-09-04",
+        "2026-09-07",
+        "2026-09-08",
+        "2026-09-09",
+        "2026-09-10",
+        "2026-09-11",
+        "2026-09-14",
+        "2026-09-15",
+        "2026-09-16",
+        "2026-09-17",
+        "2026-09-18",
+        "2026-09-21",
+        "2026-09-22",
+        "2026-09-23",
+        "2026-09-24",
+        "2026-09-28",
+        "2026-09-29",
+        "2026-09-30",
+        "2026-11-02",
+        "2026-11-03",
+        "2026-11-04",
+        "2026-11-05",
+        "2026-11-06",
+        "2026-11-09",
+        "2026-11-10"
+      ]
+    },
+    "metrics": {
+      "net": 0.0,
+      "drawdown": 0.0,
+      "peak": "2026-07-13",
+      "trough": "2026-07-13",
+      "recovery": 0,
+      "annual": 0.0,
+      "sharpe": null,
+      "calmar": null,
+      "closed": 0,
+      "open": 0,
+      "win_rate": null,
+      "payoff": null,
+      "avg_weight": 0.0,
+      "turnover": 0.0,
+      "cost_ratio": 0.0,
+      "excess_hold": -0.15244435320400007,
+      "excess_index": 0.13551013836357972
+    },
+    "benchmarks": {
+      "index": {
+        "available": true,
+        "net": -0.13551013836357972
+      },
+      "hold": {
+        "available": true,
+        "net": 0.15244435320400007,
+        "reason": null,
+        "entry_date": "2026-07-14"
+      },
+      "equal": {
+        "available": true,
+        "net": 0.09381190966399999,
+        "reason": null,
+        "entry_date": "2026-07-14"
+      }
+    },
+    "trade_stats": {
+      "buy_signals": 0,
+      "orders": 0,
+      "buys": 0,
+      "rejected": 0,
+      "lot_short": 0,
+      "deferred": 0,
+      "pending": 0
+    },
+    "costs": {
+      "commission": 0,
+      "tax": 0,
+      "transfer": 0,
+      "slip": 0,
+      "realized": 0,
+      "unrealized": 0.0
+    },
+    "checksum": "217287032c392780f3424c047faa82cbca276eb6be20acd8541386e59d0581b8",
+    "run_id": "b565306f8fe8832d42f5eedfb7206174e49f379723244804b42283bec8df1138",
+    "signals": []
+  },
+  "strict_limits": {
+    "engine_version": "v5.4-evidence-3",
+    "manifest_hash": "77603daed38ff5ce31bd6a706742fb4d213ac4ccabf43ffa8fd31a6820e7822e",
+    "config": {
+      "code": "600036",
+      "batch": "1bd7e4cfdb2986b04f53d819ff0cd184",
+      "start": "2026-07-13",
+      "end": "2026-11-10",
+      "strategy": "B",
+      "strict_limits": true,
+      "visibility_mode": "reconstructed",
+      "role_policy": "verified_actor_v1",
+      "capital": 100000.0,
+      "entry": 0.55,
+      "exit": 0.45,
+      "sentiment": 0.2,
+      "cap": 0.6,
+      "stop": -0.04,
+      "take": 0.08,
+      "commission": 0.00025,
+      "minimum": 0.0,
+      "transfer": 1e-05,
+      "tax": 0.0005,
+      "slip": 0.001
+    },
+    "qualification": {
+      "total": 138,
+      "accepted": 138,
+      "strict_visible": 0,
+      "exclusions": {},
+      "limits": {
+        "estimated": 81
+      },
+      "mode": "historical",
+      "changed_days": []
+    },
+    "metrics": {
+      "net": 0.0,
+      "drawdown": 0.0,
+      "peak": "2026-07-13",
+      "trough": "2026-07-13",
+      "recovery": 0,
+      "annual": 0.0,
+      "sharpe": null,
+      "calmar": null,
+      "closed": 0,
+      "open": 0,
+      "win_rate": null,
+      "payoff": null,
+      "avg_weight": 0.0,
+      "turnover": 0.0,
+      "cost_ratio": 0.0,
+      "excess_hold": null,
+      "excess_index": 0.13551013836357972
+    },
+    "benchmarks": {
+      "index": {
+        "available": true,
+        "net": -0.13551013836357972
+      },
+      "hold": {
+        "available": false,
+        "net": null,
+        "reason": "限价未知",
+        "entry_date": null
+      },
+      "equal": {
+        "available": false,
+        "net": null,
+        "reason": "限价未知",
+        "entry_date": null
+      }
+    },
+    "trade_stats": {
+      "buy_signals": 3,
+      "orders": 3,
+      "buys": 0,
+      "rejected": 3,
+      "lot_short": 0,
+      "deferred": 0,
+      "pending": 0
+    },
+    "costs": {
+      "commission": 0,
+      "tax": 0,
+      "transfer": 0,
+      "slip": 0,
+      "realized": 0,
+      "unrealized": 0.0
+    },
+    "checksum": "061de378fe184f388da0ea71c4e5a5d833d1a8a7f3d2a3d4cd06c1f61540f864",
+    "run_id": "0143ec67b0d31acc9a8d205fd50ce2a2003f92ceaf874640040fe457b0fbc4a4",
+    "signals": [
+      [
+        "2026-08-28",
+        "BUY"
+      ],
+      [
+        "2026-08-31",
+        "BUY"
+      ],
+      [
+        "2026-09-01",
+        "BUY"
+      ]
+    ]
+  },
+  "loan_control": {
+    "engine_version": "v5.4-evidence-3",
+    "manifest_hash": "fd5a5b5899219025aeaec3ce79bd846c13184f39ac231e639f3a1e9478f83c4c",
+    "config": {
+      "code": "600036",
+      "batch": "free-f2d2edeb8649415a69deec3d5d6f",
+      "start": "2026-07-13",
+      "end": "2026-11-10",
+      "strategy": "B",
+      "strict_limits": false,
+      "visibility_mode": "reconstructed",
+      "role_policy": "archived",
+      "capital": 100000.0,
+      "entry": 0.55,
+      "exit": 0.45,
+      "sentiment": 0.2,
+      "cap": 0.6,
+      "stop": -0.04,
+      "take": 0.08,
+      "commission": 0.00025,
+      "minimum": 0.0,
+      "transfer": 1e-05,
+      "tax": 0.0005,
+      "slip": 0.001
+    },
+    "qualification": {
+      "total": 130,
+      "accepted": 130,
+      "strict_visible": 0,
+      "exclusions": {},
+      "limits": {
+        "estimated": 81
+      },
+      "mode": "historical",
+      "changed_days": []
+    },
+    "metrics": {
+      "net": 0.022020800075999825,
+      "drawdown": 0.0023959,
+      "peak": "2026-07-13",
+      "trough": "2026-08-28",
+      "recovery": 35,
+      "annual": 0.07102143822563023,
+      "sharpe": 2.3733489377274197,
+      "calmar": 29.642905891577374,
+      "closed": 1,
+      "open": 0,
+      "win_rate": 1.0,
+      "payoff": null,
+      "avg_weight": 0.036932030545123735,
+      "turnover": 1.2076261499999998,
+      "cost_ratio": 0.0018291999239999513,
+      "excess_hold": -0.13042355312800025,
+      "excess_index": 0.15753093843957955
+    },
+    "benchmarks": {
+      "index": {
+        "available": true,
+        "net": -0.13551013836357972
+      },
+      "hold": {
+        "available": true,
+        "net": 0.15244435320400007,
+        "reason": null,
+        "entry_date": "2026-07-14"
+      },
+      "equal": {
+        "available": true,
+        "net": 0.09381190966399999,
+        "reason": null,
+        "entry_date": "2026-07-14"
+      }
+    },
+    "trade_stats": {
+      "buy_signals": 1,
+      "orders": 2,
+      "buys": 1,
+      "rejected": 0,
+      "lot_short": 0,
+      "deferred": 0,
+      "pending": 0
+    },
+    "costs": {
+      "commission": 30.190653750000003,
+      "tax": 30.7567125,
+      "transfer": 1.20762615,
+      "slip": 120.76499999999513,
+      "realized": 2202.080007599987,
+      "unrealized": 0.0
+    },
+    "checksum": "14baae111db43b219e0e620fcf8e6bb41414b4343f3f03f4417847588ef1d32e",
+    "run_id": "bd8beb70f79330334a7cde0a831d8d877a04c87e3b0fdbb8cba2b3ee684b8f75",
+    "signals": [
+      [
+        "2026-08-27",
+        "BUY"
+      ],
+      [
+        "2026-09-03",
+        "SELL"
+      ]
+    ]
+  },
+  "loan_checked": {
+    "engine_version": "v5.4-evidence-3",
+    "manifest_hash": "a326497473d49253af22ab30969257c189ccde6151818cf8a1d8a131a1e54e30",
+    "config": {
+      "code": "600036",
+      "batch": "free-f2d2edeb8649415a69deec3d5d6f",
+      "start": "2026-07-13",
+      "end": "2026-11-10",
+      "strategy": "B",
+      "strict_limits": false,
+      "visibility_mode": "reconstructed",
+      "role_policy": "verified_actor_v1",
+      "capital": 100000.0,
+      "entry": 0.55,
+      "exit": 0.45,
+      "sentiment": 0.2,
+      "cap": 0.6,
+      "stop": -0.04,
+      "take": 0.08,
+      "commission": 0.00025,
+      "minimum": 0.0,
+      "transfer": 1e-05,
+      "tax": 0.0005,
+      "slip": 0.001
+    },
+    "qualification": {
+      "total": 130,
+      "accepted": 120,
+      "strict_visible": 0,
+      "exclusions": {
+        "ACTOR_MISMATCH": 10
+      },
+      "limits": {
+        "estimated": 81
+      },
+      "mode": "historical",
+      "changed_days": [
+        "2026-08-21",
+        "2026-08-24",
+        "2026-08-25",
+        "2026-08-26",
+        "2026-08-27",
+        "2026-08-28",
+        "2026-08-31",
+        "2026-09-01",
+        "2026-09-02",
+        "2026-09-03"
+      ]
+    },
+    "metrics": {
+      "net": 0.012422513426399995,
+      "drawdown": 0.001273535372666932,
+      "peak": "2026-09-03",
+      "trough": "2026-09-04",
+      "recovery": null,
+      "annual": 0.03965596904328583,
+      "sharpe": 1.9695896596126956,
+      "calmar": 31.138490452951924,
+      "closed": 1,
+      "open": 0,
+      "win_rate": 1.0,
+      "payoff": null,
+      "avg_weight": 0.02097712765672803,
+      "turnover": 1.13524586,
+      "cost_ratio": 0.0017174865735999452,
+      "excess_hold": -0.14002183977760008,
+      "excess_index": 0.14793265178997972
+    },
+    "benchmarks": {
+      "index": {
+        "available": true,
+        "net": -0.13551013836357972
+      },
+      "hold": {
+        "available": true,
+        "net": 0.15244435320400007,
+        "reason": null,
+        "entry_date": "2026-07-14"
+      },
+      "equal": {
+        "available": true,
+        "net": 0.09381190966399999,
+        "reason": null,
+        "entry_date": "2026-07-14"
+      }
+    },
+    "trade_stats": {
+      "buy_signals": 1,
+      "orders": 2,
+      "buys": 1,
+      "rejected": 0,
+      "lot_short": 0,
+      "deferred": 0,
+      "pending": 0
+    },
+    "costs": {
+      "commission": 28.3811465,
+      "tax": 28.706265,
+      "transfer": 1.13524586,
+      "slip": 113.52599999999455,
+      "realized": 1242.2513426399964,
+      "unrealized": 0.0
+    },
+    "checksum": "b52461eb5b6364d3bdac676aff5150e0df2fb629f4a80d35f85eb209af95dd0e",
+    "run_id": "3bcac5608fdfbc25b93e32fcd522fb8b49ec462d295c332397380b9773b901f6",
+    "signals": [
+      [
+        "2026-08-31",
+        "BUY"
+      ],
+      [
+        "2026-09-03",
+        "SELL"
+      ]
+    ]
+  },
+  "pair": {
+    "comparable": true,
+    "blocked_by": [],
+    "overlap": [
+      "2026-07-13",
+      "2026-07-14",
+      "2026-07-15",
+      "2026-07-16",
+      "2026-07-17",
+      "2026-07-20",
+      "2026-07-21",
+      "2026-07-22",
+      "2026-07-23",
+      "2026-07-24",
+      "2026-07-27",
+      "2026-07-28",
+      "2026-07-29",
+      "2026-07-30",
+      "2026-07-31",
+      "2026-08-03",
+      "2026-08-04",
+      "2026-08-05",
+      "2026-08-06",
+      "2026-08-07",
+      "2026-08-10",
+      "2026-08-11",
+      "2026-08-12",
+      "2026-08-13",
+      "2026-08-14",
+      "2026-08-17",
+      "2026-08-18",
+      "2026-08-19",
+      "2026-08-20",
+      "2026-08-21",
+      "2026-08-24",
+      "2026-08-25",
+      "2026-08-26",
+      "2026-08-27",
+      "2026-08-28",
+      "2026-08-31",
+      "2026-09-01",
+      "2026-09-02",
+      "2026-09-03",
+      "2026-09-04",
+      "2026-09-07",
+      "2026-09-08",
+      "2026-09-09",
+      "2026-09-10",
+      "2026-09-11",
+      "2026-09-14",
+      "2026-09-15",
+      "2026-09-16",
+      "2026-09-17",
+      "2026-09-18",
+      "2026-09-21",
+      "2026-09-22",
+      "2026-09-23",
+      "2026-09-24",
+      "2026-09-28",
+      "2026-09-29",
+      "2026-09-30",
+      "2026-10-08",
+      "2026-10-09",
+      "2026-10-12",
+      "2026-10-13",
+      "2026-10-14",
+      "2026-10-15",
+      "2026-10-16",
+      "2026-10-19",
+      "2026-10-20",
+      "2026-10-21",
+      "2026-10-22",
+      "2026-10-23",
+      "2026-10-26",
+      "2026-10-27",
+      "2026-10-28",
+      "2026-10-29",
+      "2026-10-30",
+      "2026-11-02",
+      "2026-11-03",
+      "2026-11-04",
+      "2026-11-05",
+      "2026-11-06",
+      "2026-11-09",
+      "2026-11-10"
+    ],
+    "differences": {
+      "role_policy": [
+        "archived",
+        "verified_actor_v1"
+      ]
+    },
+    "changes": [
+      {
+        "date": "2026-08-27",
+        "left": {
+          "signal": "BUY",
+          "reason": "入场条件通过",
+          "target": 0.6,
+          "pending": "2026-08-27-BUY",
+          "fee": null,
+          "order_id": null,
+          "status": null,
+          "quantity": null,
+          "price": null,
+          "error": null
+        },
+        "right": {
+          "signal": "HOLD",
+          "reason": "缺失情感",
+          "target": 0.0,
+          "pending": null,
+          "fee": null,
+          "order_id": null,
+          "status": null,
+          "quantity": null,
+          "price": null,
+          "error": null
+        },
+        "kind": "决策变化"
+      },
+      {
+        "date": "2026-08-28",
+        "left": {
+          "signal": "HOLD",
+          "reason": "持仓未触发退出",
+          "target": 0.5916676047515524,
+          "pending": null,
+          "fee": 15.404789400000002,
+          "order_id": "2026-08-27-BUY",
+          "status": "成交",
+          "quantity": 1500,
+          "price": 39.49946,
+          "error": null
+        },
+        "right": {
+          "signal": "HOLD",
+          "reason": "方向分数不足",
+          "target": 0.0,
+          "pending": null,
+          "fee": null,
+          "order_id": null,
+          "status": null,
+          "quantity": null,
+          "price": null,
+          "error": null
+        },
+        "kind": "消失成交"
+      },
+      {
+        "date": "2026-08-31",
+        "left": {
+          "signal": "HOLD",
+          "reason": "持仓未触发退出",
+          "target": 0.5963410628378351,
+          "pending": null,
+          "fee": null,
+          "order_id": null,
+          "status": null,
+          "quantity": null,
+          "price": null,
+          "error": null
+        },
+        "right": {
+          "signal": "BUY",
+          "reason": "入场条件通过",
+          "target": 0.6,
+          "pending": "2026-08-31-BUY",
+          "fee": null,
+          "order_id": null,
+          "status": null,
+          "quantity": null,
+          "price": null,
+          "error": null
+        },
+        "kind": "决策变化"
+      },
+      {
+        "date": "2026-09-01",
+        "left": {
+          "signal": "HOLD",
+          "reason": "持仓未触发退出",
+          "target": 0.600732728024806,
+          "pending": null,
+          "fee": null,
+          "order_id": null,
+          "status": null,
+          "quantity": null,
+          "price": null,
+          "error": null
+        },
+        "right": {
+          "signal": "HOLD",
+          "reason": "持仓未触发退出",
+          "target": 0.5659427878396033,
+          "pending": null,
+          "fee": 14.589134559999998,
+          "order_id": "2026-08-31-BUY",
+          "status": "成交",
+          "quantity": 1400,
+          "price": 40.08004,
+          "error": null
+        },
+        "kind": "新增成交"
+      },
+      {
+        "date": "2026-09-02",
+        "left": {
+          "signal": "HOLD",
+          "reason": "持仓未触发退出",
+          "target": 0.6007914205502548,
+          "pending": null,
+          "fee": null,
+          "order_id": null,
+          "status": null,
+          "quantity": null,
+          "price": null,
+          "error": null
+        },
+        "right": {
+          "signal": "HOLD",
+          "reason": "持仓未触发退出",
+          "target": 0.5660028998143447,
+          "pending": null,
+          "fee": null,
+          "order_id": null,
+          "status": null,
+          "quantity": null,
+          "price": null,
+          "error": null
+        },
+        "kind": "决策变化"
+      },
+      {
+        "date": "2026-09-04",
+        "left": {
+          "signal": "HOLD",
+          "reason": "方向转弱",
+          "target": 0.0,
+          "pending": null,
+          "fee": 46.750203,
+          "order_id": "2026-09-03-SELL",
+          "status": "成交",
+          "quantity": 1500,
+          "price": 41.00895,
+          "error": null
+        },
+        "right": {
+          "signal": "HOLD",
+          "reason": "方向转弱",
+          "target": 0.0,
+          "pending": null,
+          "fee": 43.633522799999994,
+          "order_id": "2026-09-03-SELL",
+          "status": "成交",
+          "quantity": 1400,
+          "price": 41.00895,
+          "error": null
+        },
+        "kind": "成交变化"
+      }
+    ],
+    "delta": {
+      "net": -0.00959828664959983,
+      "drawdown": -0.001122364627333068,
+      "closed": 0,
+      "avg_weight": -0.015954902888395704,
+      "cost_ratio": -0.00011171335040000615
+    }
+  },
+  "study": {
+    "protocol": {
+      "runs": [
+        "3bcac5608fdfbc25b93e32fcd522fb8b49ec462d295c332397380b9773b901f6"
+      ],
+      "manifests": [
+        "a326497473d49253af22ab30969257c189ccde6151818cf8a1d8a131a1e54e30"
+      ],
+      "config": {
+        "code": "600036",
+        "batch": "free-f2d2edeb8649415a69deec3d5d6f",
+        "start": "2026-07-13",
+        "end": "2026-11-10",
+        "strategy": "B",
+        "strict_limits": false,
+        "visibility_mode": "reconstructed",
+        "role_policy": "verified_actor_v1",
+        "capital": 100000.0,
+        "entry": 0.55,
+        "exit": 0.45,
+        "sentiment": 0.2,
+        "cap": 0.6,
+        "stop": -0.04,
+        "take": 0.08,
+        "commission": 0.00025,
+        "minimum": 0.0,
+        "transfer": 1e-05,
+        "tax": 0.0005,
+        "slip": 0.001
+      },
+      "seed": 91000,
+      "blocks": [
+        5,
+        10,
+        20
+      ],
+      "resamples": 1000,
+      "primary": "B-equal",
+      "increment": "B-A",
+      "role": "actor-1.2",
+      "universe": [
+        "600036"
+      ],
+      "training_cutoff": null,
+      "classification": "开发集重建 · 未经独立留出验证"
+    },
+    "protocol_hash": "31bd213c617e9d71262e30a60873e0cc91840d2b1b2711a865bbae2735ddec3c",
+    "samples": [
+      {
+        "groups": {
+          "A": {
+            "net": 0.019774758365999956,
+            "drawdown": 0.0023959,
+            "closed": 1,
+            "win_rate": 1.0,
+            "avg_weight": 0.02208322710634807,
+            "turnover": 1.2053784,
+            "cost_ratio": 0.0018252416339999832,
+            "open": 0
+          },
+          "B": {
+            "net": 0.012422513426399995,
+            "drawdown": 0.001273535372666932,
+            "closed": 1,
+            "win_rate": 1.0,
+            "avg_weight": 0.02097712765672803,
+            "turnover": 1.13524586,
+            "cost_ratio": 0.0017174865735999452,
+            "open": 0
+          },
+          "archived": {
+            "net": 0.022020800075999825,
+            "drawdown": 0.0023959,
+            "closed": 1,
+            "win_rate": 1.0,
+            "avg_weight": 0.036932030545123735,
+            "turnover": 1.2076261499999998,
+            "cost_ratio": 0.0018291999239999513,
+            "open": 0
+          },
+          "direction": {
+            "net": 0.022020800075999825,
+            "drawdown": 0.0023959,
+            "closed": 1,
+            "win_rate": 1.0,
+            "avg_weight": 0.036932030545123735,
+            "turnover": 1.2076261499999998,
+            "cost_ratio": 0.0018291999239999513,
+            "open": 0
+          },
+          "sentiment": {
+            "net": 0.0,
+            "drawdown": 0.0,
+            "closed": 0,
+            "win_rate": null,
+            "avg_weight": 0.0,
+            "turnover": 0.0,
+            "cost_ratio": 0.0,
+            "open": 0
+          },
+          "drop_top": {
+            "net": 0.012422513426399995,
+            "drawdown": 0.001273535372666932,
+            "closed": 1,
+            "win_rate": 1.0,
+            "avg_weight": 0.02097712765672803,
+            "turnover": 1.13524586,
+            "cost_ratio": 0.0017174865735999452,
+            "open": 0
+          },
+          "delay": {
+            "net": 0.0,
+            "drawdown": 0.0,
+            "closed": 0,
+            "win_rate": null,
+            "avg_weight": 0.0,
+            "turnover": 0.0,
+            "cost_ratio": 0.0,
+            "open": 0
+          }
+        },
+        "code": "600036",
+        "equal_entry": "2026-07-14",
+        "double_slip": 0.011287544452800002
+      }
+    ],
+    "pairs": {
+      "equal": {
+        "n": 79,
+        "mean": -0.0009984836788169513,
+        "intervals": {
+          "5": [
+            -0.002106043552531393,
+            0.00030513669375646906
+          ],
+          "10": [
+            -0.0018957486579732079,
+            0.00037535586197318935
+          ],
+          "20": [
+            -0.0014141828865226183,
+            -0.00013567333829431048
+          ]
+        },
+        "comparable": true,
+        "missing": 1
+      },
+      "A": {
+        "n": 80,
+        "mean": -9.128832935996478e-05,
+        "intervals": {
+          "5": [
+            -0.0003443387545808113,
+            5.6255454813486375e-05
+          ],
+          "10": [
+            -0.00032087521695692983,
+            4.218659142685433e-05
+          ],
+          "20": [
+            -0.0003038143367548943,
+            2.994934867499993e-05
+          ]
+        },
+        "comparable": true,
+        "missing": 0
+      }
+    },
+    "median_net": 0.012422513426399995,
+    "positive": 1,
+    "largest_move": "600036"
+  }
+}

@@ -1,5 +1,8 @@
 {
   "rewrites": [
+    { "source": "/paper", "destination": "/index.html" },
+    { "source": "/risks", "destination": "/index.html" },
+    { "source": "/strategy", "destination": "/index.html" },
     { "source": "/market", "destination": "/index.html" },
     { "source": "/watchlist", "destination": "/index.html" },
     { "source": "/forecast", "destination": "/index.html" },

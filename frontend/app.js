@@ -212,6 +212,8 @@ function route() {
   if (path === '/market') return { page: 'market' };
   if (path === '/watchlist') return { page: 'watchlist' };
   if (path === '/experiments' || path === '/forecast') return { page: 'forecast' };
+  if (path === '/paper' || path === '/risks') return {page:path.slice(1)};
+  if (path === '/strategy') return { page: 'strategy' };
   const match = path.match(/^\/stock\/(\d{6})$/);
   if (match) return { page: 'stock', code: match[1] };
   return { page: 'missing' };
@@ -267,13 +269,13 @@ function indexCards(indices) {
     </button>`).join('')}</div>`;
 }
 function chartControls({ stock = false, indexName = '' } = {}) {
-  const title = stock ? '历史行情' : `<span id="index-chart-title">${escapeHTML(indexName)}</span><small>真实行情</small>`;
+  const title = stock ? '历史行情' : `<span id="index-chart-title">${escapeHTML(indexName)}</span><small>指数走势</small>`;
   const ranges = stock ? (stockInterval === '1d' ? ['1M', '3M', '1Y'] : []) : ['1D', '1M', '3M', '1Y'];
   const selected = stock ? currentRange : marketRange;
   return `<div class="chart-head"><h2 class="section-title">${title}${stock ? ` <small id="chart-range-label">${stockInterval === '1d' ? RANGE_LABEL[currentRange] : '5 分钟采样'}</small>` : ''}</h2><span class="spacer"></span>${stock ? `<div class="chart-modes" aria-label="图表周期"><button type="button" data-interval="1d" aria-pressed="${stockInterval === '1d'}">日 K</button><button type="button" data-interval="5m" aria-pressed="${stockInterval === '5m' && chartMode === 'candle'}">5 分钟 K</button><button type="button" data-intraday="true" aria-pressed="${stockInterval === '5m' && chartMode === 'line'}">分时</button></div><button type="button" data-toggle="ma" aria-pressed="${showMovingAverages}">MA</button><button type="button" data-toggle="macd" aria-pressed="${showMacd}">MACD</button>` : ''}<div class="range-tabs" aria-label="时间范围">${ranges.map(range => `<button type="button" data-range="${range}" aria-pressed="${range === selected}">${range === '1D' ? '分时' : range}</button>`).join('')}</div>${stock && stockInterval === '5m' ? `<label class="chart-date-label">交易日 <select data-trade-date aria-label="选择交易日">${(stockChartMeta.available_dates || []).map(day => `<option value="${day}" ${day === stockTradeDate ? 'selected' : ''}>${day}</option>`).join('')}</select></label>` : ''}</div>`;
 }
 function chartMarkup({ stock = false } = {}) {
-  return `<div class="chart-wrap"><canvas id="price-chart" tabindex="0" aria-label="${stock ? '股票历史行情图' : '指数走势图'}，使用左右方向键浏览数据"></canvas><span class="chart-empty" aria-hidden="true" hidden>该区间暂无行情</span><div id="chart-tooltip" class="chart-tooltip" aria-hidden="true" hidden></div><div class="chart-zoom" aria-label="缩放图表"><button type="button" data-zoom="out" aria-label="缩小时间范围">−</button><button type="button" data-zoom="in" aria-label="放大时间范围">＋</button><button type="button" data-zoom="reset">重置</button></div></div><div id="chart-summary" class="chart-summary" role="status">正在读取行情</div>`;
+  return `<div class="chart-wrap"><canvas id="price-chart" tabindex="0" aria-label="${stock ? '股票历史行情图' : '指数走势图'}，使用左右方向键浏览数据"></canvas><div class="chart-empty" hidden>当前时段暂无行情</div><div id="chart-tooltip" class="chart-tooltip" aria-hidden="true" hidden></div><div class="chart-zoom" aria-label="缩放图表"><button type="button" data-zoom="out" aria-label="缩小时间范围">−</button><button type="button" data-zoom="in" aria-label="放大时间范围">＋</button><button type="button" data-zoom="reset">重置</button></div></div><div id="chart-summary" class="chart-summary" role="status">正在读取行情</div>`;
 }
 
 function selectIndexSeries(index) {
@@ -792,6 +794,7 @@ async function renderMarket() {
     marketSectors = data.sectors;
     const index = data.indices.find(item => item.id === selectedIndex) ?? data.indices[0];
     if (index) selectedIndex = index.id;
+    if (marketRange==='1D' && !index?.intraday?.length && index?.trend?.length) marketRange='1M';
     const stocks = data.sectors.flatMap(sector => sector.stocks);
     marketStocks = new Map(stocks.map(stock => [stock.code, stock]));
     marketEditorial = data.editorial ?? {};
@@ -803,7 +806,7 @@ async function renderMarket() {
     ];
     const disclosure = document.querySelector('#stock-disclosures');
     app.innerHTML = `<div class="market-workspace market-terminal"><div class="market-content"><header class="market-masthead">
-      <div class="market-masthead-top"><h1>中国 A 股</h1><div class="market-session"><span class="market-stamp">${escapeHTML(statusText(data.market_status))}</span><span>${escapeHTML(metaText(data))}</span></div></div>
+      <div class="market-masthead-top"><h1>A 股市场</h1><div class="market-session"><span class="market-stamp">${escapeHTML(statusText(data.market_status))}</span><span>${escapeHTML(metaText(data))}</span></div></div>
       </header>
       <div class="market-sectionbar">${sectionLinks('市场栏目', sections)}</div>
       <section class="market-grid market-dashboard" id="market-summary" aria-label="盘面概览">
@@ -912,6 +915,7 @@ async function renderStock(code) {
     loadIntel(code);
     loadStockAnalysis(code);
     mountStockForecast(code);
+    mountDemandStock(document.querySelector('#stock-forecast'),code);
     loadStockChart(code);
     loadComparison(code);
     loadMoneyFlow(code);
@@ -924,8 +928,9 @@ async function renderStock(code) {
       app.innerHTML = errorMarkup(error, `stock:${code}`);
       const demoLink=document.createElement('a'); demoLink.className='inline-link';
       demoLink.href=`/forecast?case=${encodeURIComponent(code)}`;
-      demoLink.textContent='查看历史预测案例'; app.append(demoLink);
+      demoLink.textContent='查看历史预测复盘'; app.append(demoLink);
     }
+    if (/^[0-9]{6}$/.test(code)) mountDemandStock(app,code);
   }
 }
 
@@ -1278,12 +1283,50 @@ async function renderWatchlist() {
 
 async function render() {
   const target = route();
-  document.querySelectorAll('[data-route]').forEach(link => link.classList.toggle('active', link.dataset.route === target.page || (target.page === 'stock' && link.dataset.route === 'market')));
+  Desk.reset();
+  document.body.classList.toggle('workspace',['strategy','paper','risks'].includes(target.page));
+  const page=target.page==='stock'?'market':target.page;
+  document.body.dataset.page=target.page;
+  for(const link of document.querySelectorAll('[data-route]')){
+    const active=link.dataset.route===page;
+    link.classList.toggle('active',active);
+    if(active){
+      link.setAttribute('aria-current','page');
+      document.title=(target.code?target.code+' 个股行情':link.textContent)+' · MarketLens 观市';
+    }else link.removeAttribute('aria-current');
+  }
   if (target.page === 'market') return renderMarket();
   if (target.page === 'stock') return renderStock(target.code);
   if (target.page === 'watchlist') return renderWatchlist();
   if (target.page === 'forecast') return renderForecastHome(app);
+  if (target.page === 'paper') return renderPaper(app);
+  if (target.page === 'risks') return renderRisks(app);
+  if (target.page === 'strategy') return renderStrategy(app);
   app.innerHTML = `${header('页面不存在')}<section class="panel error-state"><strong>这个地址无法打开</strong><p>股票代码应为六位数字，或返回市场查看行情。</p><button class="primary-button" type="button" data-nav="/market">返回市场</button></section>`;
+}
+
+// Quotes can arrive while index history is still unavailable.
+function priceDistribution() {
+  const values=Array.from(marketStocks.values(),s=>s.change_percent).filter(Number.isFinite);
+  if(!values.length)return '';
+  const bins=[0,0,0,0,0,0,0,0,0,0,0];
+  const ranges=['平盘','0–1%','1–2%','2–3%','3–4%','超 4%'];
+  for(const v of values){
+    const band=Math.min(5,Math.ceil(Math.abs(v)));
+    bins[5+Math.sign(v)*band]++;
+  }
+  const max=Math.max(...bins);
+  return `<div class="distribution">
+    <div class="market-section-head"><h3>个股涨跌分布</h3><small>当日 · ${values.length} 只股票</small></div>
+    <div class="dist-plot">${bins.map((n,i)=>{
+      const distance=Math.abs(i-5);
+      const label=ranges[distance];
+      const direction=i<5?'下跌':i>5?'上涨':'';
+      return `<div class="${tone(i-5)}" aria-label="${direction}${label}，${n} 只">
+        <b>${n}</b><i style="height:${n/max*75}%"></i><span>${label}</span></div>`;
+    }).join('')}</div>
+    <div class="dist-axis"><span class="down">下跌</span><span class="up">上涨</span></div>
+  </div>`;
 }
 
 function drawChart({ stock = false } = {}) {
@@ -1298,8 +1341,14 @@ function drawChart({ stock = false } = {}) {
   if (tooltip) tooltip.hidden = true;
   const emptyLabel = canvas.parentElement.querySelector('.chart-empty');
   emptyLabel.hidden = data.length > 0;
+  canvas.hidden=!data.length;
+  if(!stock)emptyLabel.innerHTML=data.length?'':priceDistribution()||'当前时段暂无行情';
   if (!data.length) {
     canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
+    if(!stock){
+      summary.innerHTML='当前指数暂无数据，可切换周期或 <button class="table-action" data-retry-chart="true">重新加载</button>';
+      return;
+    }
     summary.textContent = `该区间暂无行情 · ${stockChartMeta.source || '行情源'} · ${stockChartMeta.reason || '该来源无覆盖，无法据此判断停牌'}`;
     return;
   }
@@ -1578,6 +1627,9 @@ function openSearch(forForecast = false) {
   loadRecents();
 }
 function renderSearchResults(items, query = '') {
+  if(/^[0-9]{6}$/.test(query)&&!items.some(x=>x.code===query)){
+    items=[{code:query,name:'按证券代码查询',exchange:query.startsWith('6')?'SH':/^[489]/.test(query)?'BJ':'SZ'},...items];
+  }
   searchData = items;
   searchResults.innerHTML = items.map((item, index) => `<button class="search-option" type="button" role="option" aria-selected="${index === searchActive}" data-result="${index}">${stockLogo(item)}<strong>${escapeHTML(item.name)}</strong><span class="search-symbol">${escapeHTML(item.code)}.${escapeHTML(item.exchange)} · ${escapeHTML(item.industry || '')}</span></button>`).join('');
   searchEmpty.hidden = items.length > 0;

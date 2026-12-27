@@ -32,9 +32,10 @@ def run(home: Path, weights: Path, source: Path, target: Path) -> None:
     from kit_v1.infer import denormalize_paths, flow_sample, paths_to_ohlcv, prepare_inference_window
     from kit_v1.model import KlineDiT
 
-    data = json.loads(source.read_text(encoding="utf-8"))
+    bulk = source.is_dir()
+    data = json.loads((next(source.glob("*.json")) if bulk else source).read_text(encoding="utf-8"))
     directory = weights.parent
-    instrument = json.loads((directory / "instruments.json").read_text(encoding="utf-8")).get(data["symbol"], {})
+    instruments = json.loads((directory / "instruments.json").read_text(encoding="utf-8"))
     stats = json.loads((directory / "stats.json").read_text(encoding="utf-8"))
     requested_device = data.get("device", os.getenv("KIT_DEVICE", "cuda"))
     if requested_device == "cuda" and not torch.cuda.is_available():
@@ -49,61 +50,71 @@ def run(home: Path, weights: Path, source: Path, target: Path) -> None:
     model.load_state_dict({**model.state_dict(), **(ema.get("shadow", ema) if ema else checkpoint["model"])})
     del checkpoint, ema
     model.to(device).eval()
-    frame = pd.DataFrame(data["bars"])
-    frame["datetime"] = pd.to_datetime(frame["bar_end"]).dt.tz_localize(None)
-    days = np.array(frame["trade_date"].to_list(), dtype="datetime64[D]")
-    window = prepare_inference_window(frame, "ashare", "1d", Lc=250, Lh=20, stats=stats,
-                                      soft_clip_c=cfg.data.soft_clip_c, half_life_days=cfg.data.vol_ema_half_life_days,
-                                      sector_id=int(instrument.get("sector", 0)), inst_id=int(instrument.get("vocab_index", 0)),
-                                      trading_days=days)
-    if window["n_pad"]:
-        raise ValueError("KiT context requires 250 real daily bars")
-    if device.type == "cuda":
-        torch.cuda.reset_peak_memory_stats()
-    precision = "fp16" if device.type == "cuda" else "fp32"
-    paths = flow_sample(model, window["x_ctx"], window["cond"], Lh=20, steps=32, n_paths=16,
-                        generator=torch.Generator().manual_seed(data["seed"]), device=device,
-                        chunk_size=4, precision=precision)
-    features = denormalize_paths(paths, "ashare", "1d", stats, c=cfg.data.soft_clip_c)[0]
-    values = paths_to_ohlcv(features, window["prev_close"], window["prev_ema"], window["half_life_bars"])
-    result = {"model": "KiT-300M", "model_version": f"{COMMIT}:{WEIGHT_SHA}", "seed": data["seed"],
-              "input_hash": data["input_hash"], "anchor_close": window["prev_close"], "unit": "CNY/shares",
-              "paths": np.stack([values[key] for key in ("open", "high", "low", "close", "volume")], axis=-1).tolist(),
-              "device": str(device), "precision": precision, "steps": 32, "elapsed_seconds": time.monotonic() - start,
-              "peak_gpu_mib": torch.cuda.max_memory_allocated() / 2**20 if device.type == "cuda" else None,
-              "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
-              "torch_version": torch.__version__, "cuda_version": torch.version.cuda,
-              "calendar": "future_weekday_conditioning"}
-    if "control_strength" in data:
-        from app.analysis import news_control, signals
+    def predict(data, target):
+        start = time.monotonic()
+        instrument = instruments.get(data["symbol"], {})
+        frame = pd.DataFrame(data["bars"])
+        frame["datetime"] = pd.to_datetime(frame["bar_end"]).dt.tz_localize(None)
+        days = np.array(frame["trade_date"].to_list(), dtype="datetime64[D]")
+        window = prepare_inference_window(frame, "ashare", "1d", Lc=250, Lh=20, stats=stats,
+                                          soft_clip_c=cfg.data.soft_clip_c, half_life_days=cfg.data.vol_ema_half_life_days,
+                                          sector_id=int(instrument.get("sector", 0)), inst_id=int(instrument.get("vocab_index", 0)),
+                                          trading_days=days)
+        if window["n_pad"]:
+            raise ValueError("KiT context requires 250 real daily bars")
+        if device.type == "cuda":
+            torch.cuda.reset_peak_memory_stats()
+        precision = "fp16" if device.type == "cuda" else "fp32"
+        paths = flow_sample(model, window["x_ctx"], window["cond"], Lh=20, steps=32, n_paths=16,
+                            generator=torch.Generator().manual_seed(data["seed"]), device=device,
+                            chunk_size=4, precision=precision)
+        features = denormalize_paths(paths, "ashare", "1d", stats, c=cfg.data.soft_clip_c)[0]
+        values = paths_to_ohlcv(features, window["prev_close"], window["prev_ema"], window["half_life_bars"])
+        result = {"model": "KiT-300M", "model_version": f"{COMMIT}:{WEIGHT_SHA}", "seed": data["seed"],
+                  "input_hash": data["input_hash"], "anchor_close": window["prev_close"], "unit": "CNY/shares",
+                  "paths": np.stack([values[key] for key in ("open", "high", "low", "close", "volume")], axis=-1).tolist(),
+                  "device": str(device), "precision": precision, "steps": 32, "elapsed_seconds": time.monotonic() - start,
+                  "peak_gpu_mib": torch.cuda.max_memory_allocated() / 2**20 if device.type == "cuda" else None,
+                  "gpu_name": torch.cuda.get_device_name(device) if device.type == "cuda" else None,
+                  "torch_version": torch.__version__, "cuda_version": torch.version.cuda,
+                  "calendar": "future_weekday_conditioning"}
+        if "control_strength" in data:
+            from app.analysis import news_control, signals
 
-        events = [signals.enrich(event, data["anchor_ts"]) for event in data["events"]]
-        control = news_control.matrix(events, 20, data["control_strength"])
-        correction = torch.tensor(control, dtype=torch.float32, device=device)
+            events = [signals.enrich(event, data["anchor_ts"]) for event in data["events"]]
+            control = news_control.matrix(events, 20, data["control_strength"])
+            correction = torch.tensor(control, dtype=torch.float32, device=device)
 
-        def controlled_velocity(z, t, cond, horizon):
-            # Integration runs from time 1 to 0, so subtract the desired feature shift.
-            return model(z, t, cond, horizon) - correction
+            def controlled_velocity(z, t, cond, horizon):
+                # Integration runs from time 1 to 0, so subtract the desired feature shift.
+                return model(z, t, cond, horizon) - correction
 
-        changed = flow_sample(controlled_velocity, window["x_ctx"], window["cond"], Lh=20, steps=32,
-                              n_paths=16, generator=torch.Generator().manual_seed(data["seed"]),
-                              device=device, chunk_size=4, precision=precision)
-        changed_features = denormalize_paths(changed, "ashare", "1d", stats, c=cfg.data.soft_clip_c)[0]
-        controlled = paths_to_ohlcv(changed_features, window["prev_close"], window["prev_ema"], window["half_life_bars"])
-        controlled_paths = np.stack([controlled[key] for key in ("open", "high", "low", "close", "volume")], axis=-1)
-        if not np.isfinite(controlled_paths).all() or not (
-            (controlled_paths[..., 2] > 0).all()
-            and (controlled_paths[..., 1] >= np.maximum(controlled_paths[..., 0], controlled_paths[..., 3])).all()
-            and (controlled_paths[..., 2] <= np.minimum(controlled_paths[..., 0], controlled_paths[..., 3])).all()
-            and (controlled_paths[..., 4] >= 0).all()
-        ):
-            raise ValueError("ODE control produced an invalid OHLCV path")
-        metrics = news_control.compare(result["paths"], controlled_paths.tolist(), result["anchor_close"])
-        if not correction.any().item() and not math.isclose(metrics["max_abs_difference"], 0, abs_tol=1e-6):
-            raise ValueError("zero-strength ODE run changed the baseline paths")
-        result["ode_experiment"] = {"strength": data["control_strength"], "matrix": control,
-                                    "controlled_paths": controlled_paths.tolist(), **metrics}
-    target.write_text(json.dumps(result, allow_nan=False), encoding="utf-8")
+            changed = flow_sample(controlled_velocity, window["x_ctx"], window["cond"], Lh=20, steps=32,
+                                  n_paths=16, generator=torch.Generator().manual_seed(data["seed"]),
+                                  device=device, chunk_size=4, precision=precision)
+            changed_features = denormalize_paths(changed, "ashare", "1d", stats, c=cfg.data.soft_clip_c)[0]
+            controlled = paths_to_ohlcv(changed_features, window["prev_close"], window["prev_ema"], window["half_life_bars"])
+            controlled_paths = np.stack([controlled[key] for key in ("open", "high", "low", "close", "volume")], axis=-1)
+            if not np.isfinite(controlled_paths).all() or not (
+                (controlled_paths[..., 2] > 0).all()
+                and (controlled_paths[..., 1] >= np.maximum(controlled_paths[..., 0], controlled_paths[..., 3])).all()
+                and (controlled_paths[..., 2] <= np.minimum(controlled_paths[..., 0], controlled_paths[..., 3])).all()
+                and (controlled_paths[..., 4] >= 0).all()
+            ):
+                raise ValueError("ODE control produced an invalid OHLCV path")
+            metrics = news_control.compare(result["paths"], controlled_paths.tolist(), result["anchor_close"])
+            if not correction.any().item() and not math.isclose(metrics["max_abs_difference"], 0, abs_tol=1e-6):
+                raise ValueError("zero-strength ODE run changed the baseline paths")
+            result["ode_experiment"] = {"strength": data["control_strength"], "matrix": control,
+                                        "controlled_paths": controlled_paths.tolist(), **metrics}
+        target.write_text(json.dumps(result, allow_nan=False), encoding="utf-8")
+
+    if bulk:
+        for item in sorted(source.glob("*.json")):
+            predict(json.loads(item.read_text(encoding="utf8")), target/item.name)
+            print(item.name,flush=True)
+    else:
+        predict(data,target)
 
 
 if __name__ == "__main__":

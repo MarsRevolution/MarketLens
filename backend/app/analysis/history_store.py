@@ -77,6 +77,30 @@ def normalize(data):
                    "adjustment": "none", "amount": raw.get("amount"), "turnover": raw.get("turnover"),
                    "corporate_action": raw.get("corporate_action", "unknown"),
                    "corporate_action_source": raw.get("corporate_action_source")}
+            if "upper" in raw or "lower" in raw:
+                upper, lower = float(raw["upper"]), float(raw["lower"])
+                if not (math.isfinite(upper) and 0 < lower <= l <= h <= upper and lower < upper
+                        and raw.get("limit_source")):
+                    raise ValueError("Invalid daily limits or missing source")
+                row.update(upper=upper, lower=lower, limit_source=str(raw["limit_source"]))
+            if "suspended" in raw:
+                if type(raw["suspended"]) is not bool or (raw["suspended"] and v != 0):
+                    raise ValueError("Invalid suspension status or volume")
+                row["suspended"] = raw["suspended"]
+            if not v and not row.get("suspended"):
+                row["volume_conflict"] = True
+            if "lot_size" in raw:
+                if type(raw["lot_size"]) is not int or not 0 < raw["lot_size"] <= 100000:
+                    raise ValueError("Invalid trading unit")
+                row["lot_size"] = raw["lot_size"]
+            if "fees" in raw:
+                fees = raw["fees"]
+                keys = {"commission", "transfer", "tax", "minimum"}
+                if not isinstance(fees, dict) or set(fees) != keys or not raw.get("fee_source"):
+                    raise ValueError("Complete daily fees and source required")
+                if not all(0 <= float(fees[k]) <= (10000 if k == "minimum" else .1) for k in keys):
+                    raise ValueError("Invalid fee rate")
+                row.update(fees={k:float(fees[k]) for k in keys}, fee_source=str(raw["fee_source"]))
             if row["corporate_action"] not in ("yes", "no", "unknown") or (row["corporate_action"] != "unknown" and not row["corporate_action_source"]):
                 raise ValueError("Corporate action status requires source")
             if d in indexed and indexed[d] != row:

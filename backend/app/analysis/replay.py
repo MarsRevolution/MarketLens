@@ -12,7 +12,7 @@ HORIZONS = (1, 3, 5, 20)
 LOCK = threading.Lock()
 
 
-def inputs(dataset, code, day, lookback=14, device=None, use_llm=False, reconstructed_news=False, event_mode=None, event_extractor=None):
+def inputs(dataset, code, day, lookback=14, device=None, use_llm=False, reconstructed_news=False, event_mode=None, event_extractor=None, allow_mixed=False, allow_observed=False):
     device = device or kit_adapter.default_device()
     end = boundary(day, FREEZE)
     days = [d for d in dataset["sessions"] if d <= day]
@@ -24,7 +24,7 @@ def inputs(dataset, code, day, lookback=14, device=None, use_llm=False, reconstr
     while start > max(0, len(days) - 318) and days[start-1] in by_day:
         start -= 1
     bars = [by_day[d] for d in days[start:]]
-    if len({r["source"] for r in bars}) != 1:
+    if not allow_mixed and len({r["source"] for r in bars}) != 1:
         raise ValueError("Mixed bar sources")
     eligible, excluded = {}, []
     for version in dataset["texts"]:
@@ -37,7 +37,10 @@ def inputs(dataset, code, day, lookback=14, device=None, use_llm=False, reconstr
             available = max(available, published.replace(hour=0, minute=0, second=0, microsecond=0) + timedelta(days=1))
         if available > end or available < end - timedelta(days=lookback):
             continue
-        if ((not version["verified_original"] and not reconstructed) or not version["verification"] or
+        observed = (allow_observed and version["verification"].startswith("Archived search result;")
+                    and published <= timestamp(version["seen_at"]) <= end
+                    and timestamp(version["seen_at"]) - published <= timedelta(hours=72))
+        if ((not version["verified_original"] and not reconstructed and not observed) or not version["verification"] or
                 version["time_precision"] not in ("date", "minute", "second") or
                 timestamp(version["seen_at"]) < max(published, effective)):
             excluded.append({"version_id": version["version_id"], "reason": "unverified_original_version"})

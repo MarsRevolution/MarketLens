@@ -1,5 +1,19 @@
 # MarketLens 观市
 
+[V5.4 现状评估与开发设计提案](docs/MarketLens-V5.4-Development-Design.html) · 内含三批历史核验、可调参回测实验台、模拟与风险交互设计及验收清单。
+
+## V5.4 交易工作台 · 研究版
+
+[本轮实现与复测](docs/MarketLens-V5.4-run.md) · [招商银行五组回测和配对结果](docs/validation/v54-evidence.json)
+
+回测默认采用重建时点并校验回购主体。在“交易参数与成本”中切换原归档或严格入库时点，锁定对照后重跑可定位变化日。每日自动运行仍待真实交易日验收。
+
+### V5.3 基线
+
+[版本说明与验收记录](docs/MarketLens-V5.3-run.md) · [设计规格](docs/MarketLens-V5.3-Product-Engineering.html) · [逐日复算记录](docs/validation/v53-baseline.json)
+
+本地服务启动后可打开 [策略回测](http://127.0.0.1:5173/strategy)、[模拟交易](http://127.0.0.1:5173/paper) 和 [风险中心](http://127.0.0.1:5173/risks)。旧固定计划需要先检查版本。个人计划使用独立开关，默认关闭调度。外部服务与两个真实交易日的持续运行需单独核验。
+
 MarketLens 是一个 A 股个人研究工作台 MVP，提供市场总览、股票搜索、个股实时行情与日线、自选管理和场外资讯。行情与新闻来自东方财富、新浪财经和巨潮资讯的公开数据。
 
 ## 本地启动（Windows）

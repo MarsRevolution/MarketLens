@@ -404,7 +404,7 @@ def _rank(item: dict, query: str = "") -> float:
     return score
 
 
-def collect_items(query: str, limit: int = 20) -> tuple[list[dict], list[str]]:
+def collect_items(query: str, limit: int = 20, *, only=None) -> tuple[list[dict], list[str]]:
     code = stock_code(query)
     search_query = STOCK_NAMES.get(code, code or query.strip())
     loaders = [("东方财富新闻", lambda: _eastmoney_news(search_query, limit))]
@@ -413,6 +413,8 @@ def collect_items(query: str, limit: int = 20) -> tuple[list[dict], list[str]]:
             ("东方财富公告", lambda: _eastmoney_announcements(code, code, limit)),
             ("巨潮资讯公告", lambda: _cninfo_announcements(code, code, limit)),
         ])
+    if only:
+        loaders = [(s,f) for s,f in loaders if s in only]
     items, errors = [], []
     with ThreadPoolExecutor(max_workers=len(loaders)) as pool:
         pending = [(source, pool.submit(load)) for source, load in loaders]
@@ -459,9 +461,13 @@ def save_items(query: str, items: list[dict], errors: list[str]) -> dict:
             "inserted": inserted, "skipped": skipped, "discarded": discarded, "errors": errors}
 
 
-def fetch(query: str, limit: int = 20) -> dict:
-    items, errors = collect_items(query, limit)
-    return save_items(query, items, errors)
+def fetch(query: str, limit: int = 20, *, only=None) -> dict:
+    items, errors = collect_items(query, limit, only=only) if only else collect_items(query, limit)
+    result = save_items(query, items, errors)
+    if only:
+        keys = {"东方财富新闻":"eastmoney_news","东方财富公告":"eastmoney_announcement","巨潮资讯公告":"cninfo_announcement"}
+        result["counts"] = {s:sum(i["source"]==keys[s] for i in items) for s in only}
+    return result
 
 
 def fetch_with_search(query: str, limit: int = 20) -> dict:

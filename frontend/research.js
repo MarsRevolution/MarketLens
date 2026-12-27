@@ -2,7 +2,7 @@
 let researchDataPromise;
 function researchData() {
   if (!researchDataPromise) researchDataPromise = fetch('/research-data.json').then(r => {
-    if (!r.ok) throw new Error('暂时无法加载历史案例');
+    if (!r.ok) throw new Error('暂时无法加载历史复盘');
     return r.json();
   }).catch(error => { researchDataPromise = null; throw error; });
   return researchDataPromise;
@@ -30,7 +30,7 @@ function researchRecalculate(events, calculation) {
 
 function renderResearchExplanation(host, events, horizons, initialH=5) {
   let selected=new Set(events.map(e=>e.ref));
-  host.innerHTML=`<div class="research-head"><div><h3>哪些消息影响了预测？</h3><p class="research-copy">取消勾选一条消息，查看上涨概率如何变化。试算不会修改原预测。</p></div><label>预测周期 <select data-explain-h>${hChoices(initialH)}</select></label></div><div data-explain-summary></div><div class="research-toolbar"><button type="button" data-select="all">全部消息</button><button type="button" data-select="none">仅看行情</button><button type="button" data-select="positive">仅利好</button><button type="button" data-select="negative">仅利空</button></div><div data-explain-rows></div><p class="research-copy">边际贡献 = 综合上涨概率 − 移除一条事件后的概率，单位为百分点；非线性影响不能直接相加。这是模型内部敏感性分析，不是新闻导致股价变动的因果证明。</p>`;
+  host.innerHTML=`<div class="research-head"><div><h3>消息对预测的影响</h3><p class="research-copy">取消勾选一条消息，查看上涨概率如何变化。试算不会修改原预测。</p></div><label>预测周期 <select data-explain-h>${hChoices(initialH)}</select></label></div><div data-explain-summary></div><div class="research-toolbar"><button type="button" data-select="all">全部消息</button><button type="button" data-select="none">仅看行情</button><button type="button" data-select="positive">仅利好</button><button type="button" data-select="negative">仅利空</button></div><div data-explain-rows></div><p class="research-copy">边际贡献 = 综合上涨概率 − 移除一条事件后的概率，单位为百分点；非线性影响不能直接相加。这是模型内部敏感性分析，不是新闻导致股价变动的因果证明。</p>`;
   const update=()=>{
     const h=host.querySelector('[data-explain-h]').value, base=horizons[h]?.calculation;
     if(!base){host.querySelector('[data-explain-summary]').textContent='该周期暂无预测';return;}
@@ -50,8 +50,8 @@ function renderResearchExplanation(host, events, horizons, initialH=5) {
 
 function renderResearchDemo(host,data,code) {
   const first=data.cases.find(c=>c.code===code)||data.cases.find(c=>c.code==='600036')||data.cases[0];
-  if(!first){host.textContent='没有可用的历史演示案例';return;}
-  host.innerHTML=`<div class="research-head"><div><h2>历史演示案例</h2><p class="research-copy">用历史行情和补录的消息还原预测，再对照之后的实际走势。</p></div><label>个股案例 <select data-demo-stock>${data.cases.map(c=>`<option value="${escapeHTML(c.code)}" ${c===first?'selected':''}>${escapeHTML(c.name)} · ${escapeHTML(c.code)}</option>`).join('')}</select></label></div>${code&&first.code!==code?`<p data-case-notice class="research-copy">${escapeHTML(code)} 暂无历史演示，以下为其他股票的案例。</p>`:''}<div data-demo-body></div>`;
+  if(!first){host.textContent='没有可用的历史预测复盘';return;}
+  host.innerHTML=`<div class="research-head"><div><h2>历史预测复盘</h2><p class="research-copy">基于历史行情与补录资讯重建预测，对照后续实际走势。</p></div><label>复盘标的 <select data-demo-stock>${data.cases.map(c=>`<option value="${escapeHTML(c.code)}" ${c===first?'selected':''}>${escapeHTML(c.name)} · ${escapeHTML(c.code)}</option>`).join('')}</select></label></div>${code&&first.code!==code?`<p data-case-notice class="research-copy">${escapeHTML(code)} 暂无复盘记录，当前显示其他股票。</p>`:''}<div data-demo-body></div>`;
   const load=()=>{
     const c=data.cases.find(v=>v.code===host.querySelector('[data-demo-stock]').value); const target=host.querySelector('[data-demo-body]');
     const m=c.market; const rows=Object.entries(c.horizons);
@@ -71,8 +71,8 @@ function renderResearchDemo(host,data,code) {
 }
 
 async function showResearchView(host,mode='demo',code) {
-  host.textContent='正在加载历史案例…';
+  host.textContent='正在加载历史复盘…';
   const marker=document.createElement('span'); host.append(marker);
   try {const data=await researchData();if(!host.isConnected||!marker.isConnected)return; renderResearchDemo(host,data,code);}
-  catch(error){if(marker.isConnected)host.textContent='历史案例暂不可用：'+error.message;}
+  catch(error){if(marker.isConnected)host.textContent='历史复盘暂不可用：'+error.message;}
 }

@@ -1,5 +1,7 @@
 # MarketLens V4 真实数据验证记录
 
+V5.3 的[验收说明](../MarketLens-V5.3-run.md)、[日账复算](v53-baseline.json)和[模拟时钟记录](v53-phases.json)已单独归档。
+
 ## 排障结论
 
 2026-12-18 在本次执行环境中对新浪、东方财富、腾讯、巨潮以及百度、GitHub 的域名解析均失败（Windows socket Errno 11001），故不能把故障归咎于单一数据源。详细输出见 source-diagnostics.json。此结论限于当前执行环境，不代表用户普通终端或部署服务器存在相同故障。

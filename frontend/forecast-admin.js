@@ -12,7 +12,7 @@ async function renderLiveForecastExperiments(panel) {
         <table><thead><tr><th>模型</th><th>Brier</th><th>准确率</th><th>F1</th><th>AUC</th></tr></thead>
         <tbody>${Object.entries(fold.models).map(([key, m]) => `<tr><th>${names[key]}</th><td>${format(m.brier, 4)}</td>
         <td>${format(m.accuracy * 100)}%</td><td>${format(m.f1)}</td><td>${format(m.auc)}</td></tr>`).join('')}</tbody></table>`).join('')}
-      <a class="inline-link" href="${escapeHTML(API + '/experiments/' + value.id)}" download="marketlens-experiment.json">查看实验 JSON</a>`;
+      <a class="inline-link" href="${escapeHTML(API + '/experiments/' + value.id)}" download="marketlens-experiment.json">导出回测数据</a>`;
   } catch (error) { if (panel.isConnected && initialPanel.isConnected) panel.textContent = error.message; }
 }
 
@@ -90,16 +90,16 @@ async function renderHistoricalBacktests(panel) {
   async function show(key) {
     const n=++sequence;
     active=key;
-    resultPanel.textContent='读取实验结果…';
+    resultPanel.textContent='读取回测结果…';
     try {
       const [report,samples]=await Promise.all([forecastRequest('/backtests/'+key+'/metrics'),forecastRequest('/backtests/'+key+'/samples')]);
       if(!alive()||n!==sequence) return;
-      resultPanel.innerHTML=`<h3>历史实验 · ${report.sample_count} 个已预测锚点</h3>
+      resultPanel.innerHTML=`<h3>历史回测 · ${report.sample_count} 个已预测锚点</h3>
         <p>${['json','csv','html'].map(f=>`<a class="inline-link" href="${escapeHTML(API+'/backtests/'+key+'/export?format='+f)}">${f.toUpperCase()} 导出</a>`).join(' · ')}</p>
         ${Object.entries(report.horizons).map(([h,r])=>`<section><h3>T+${h} · ${r.sample_count} 个可评分样本</h3><p>${r.folds.length ? '滚动验证' : '待验证 · 样本不足，仅探索'} · 剔除 ${escapeHTML(JSON.stringify(r.excluded))}</p>
         ${r.sample_count?metricsTable({kit:r.descriptive_exploratory.kit,rule:r.descriptive_exploratory.rule}):''}
         ${r.folds.map(f=>`<h4>${escapeHTML(f.test_days.join(' 至 '))}</h4>${metricsTable(f.models)}${f.matched_count?'<p>同日可置换子集</p>'+metricsTable(f.matched_six_models):'<p>无同日错配子集</p>'}`).join('')}</section>`).join('')}
-        <h3>案例回查</h3><select data-case><option value="">选择案例</option>${samples.map(s=>`<option value="${escapeHTML(s.id)}">${escapeHTML(s.code)} · ${escapeHTML(s.anchor_ts)} · ${s.events} 条事件</option>`).join('')}</select><div data-detail></div>`;
+        <h3>历史记录</h3><select data-case><option value="">选择记录</option>${samples.map(s=>`<option value="${escapeHTML(s.id)}">${escapeHTML(s.code)} · ${escapeHTML(s.anchor_ts)} · ${s.events} 条事件</option>`).join('')}</select><div data-detail></div>`;
       resultPanel.querySelector('[data-case]').onchange=async e=>{
         const id=e.target.value, detail=resultPanel.querySelector('[data-detail]');
         if(!id){detail.textContent='';return;}

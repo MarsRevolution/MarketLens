@@ -1,0 +1,262 @@
+{
+  "type": "controlled_clock",
+  "inputs": "synthetic",
+  "config": {
+    "code": "600036",
+    "batch": "1bd7e4cfdb2986b04f53d819ff0cd184",
+    "start": "2026-01-05",
+    "end": "2026-01-07",
+    "strategy": "B",
+    "strict_limits": true,
+    "capital": 100000.0,
+    "entry": 0.55,
+    "exit": 0.45,
+    "sentiment": 0.2,
+    "cap": 0.3,
+    "stop": -0.04,
+    "take": 0.08,
+    "commission": 0.00025,
+    "minimum": 0.0,
+    "transfer": 1e-05,
+    "tax": 0.0005,
+    "slip": 0.001
+  },
+  "attempts": [
+    {
+      "plan": "5699ec926d9548a6b9ed21afb33f2a5b",
+      "code": "600036",
+      "day": "2026-01-05",
+      "phase": "open",
+      "lease": 1,
+      "stamp": "2026-01-05T09:31:00+08:00",
+      "status": "DONE",
+      "detail": {
+        "late": false
+      }
+    },
+    {
+      "plan": "5699ec926d9548a6b9ed21afb33f2a5b",
+      "code": "600036",
+      "day": "2026-01-05",
+      "phase": "observe",
+      "lease": 1,
+      "stamp": "2026-01-05T14:35:00+08:00",
+      "status": "FAILED",
+      "detail": {
+        "day": "2026-01-05",
+        "sources": {
+          "东方财富新闻": {
+            "state": "EMPTY",
+            "count": 0,
+            "stamp": "2026-01-05T14:35:00+08:00",
+            "version": 1,
+            "error": null,
+            "partial": false
+          },
+          "东方财富公告": {
+            "state": "EMPTY",
+            "count": 0,
+            "stamp": "2026-01-05T14:35:00+08:00",
+            "version": 1,
+            "error": null,
+            "partial": false
+          },
+          "巨潮资讯公告": {
+            "state": "FAILED",
+            "count": 0,
+            "stamp": "2026-01-05T14:35:00+08:00",
+            "version": 1,
+            "error": "来源请求失败",
+            "partial": false
+          }
+        },
+        "late": false,
+        "failed": true
+      }
+    },
+    {
+      "plan": "5699ec926d9548a6b9ed21afb33f2a5b",
+      "code": "600036",
+      "day": "2026-01-05",
+      "phase": "observe",
+      "lease": 2,
+      "stamp": "2026-01-05T14:38:00+08:00",
+      "status": "DONE",
+      "detail": {
+        "day": "2026-01-05",
+        "sources": {
+          "东方财富新闻": {
+            "state": "EMPTY",
+            "count": 0,
+            "stamp": "2026-01-05T14:35:00+08:00",
+            "version": 1,
+            "error": null,
+            "partial": false
+          },
+          "东方财富公告": {
+            "state": "EMPTY",
+            "count": 0,
+            "stamp": "2026-01-05T14:35:00+08:00",
+            "version": 1,
+            "error": null,
+            "partial": false
+          },
+          "巨潮资讯公告": {
+            "state": "EMPTY",
+            "count": 0,
+            "stamp": "2026-01-05T14:38:00+08:00",
+            "version": 1,
+            "error": null,
+            "partial": false
+          }
+        },
+        "late": false,
+        "failed": false
+      }
+    },
+    {
+      "plan": "5699ec926d9548a6b9ed21afb33f2a5b",
+      "code": "600036",
+      "day": "2026-01-05",
+      "phase": "archive",
+      "lease": 1,
+      "stamp": "2026-01-05T15:05:00+08:00",
+      "status": "DONE",
+      "detail": {
+        "late": false
+      }
+    },
+    {
+      "plan": "5699ec926d9548a6b9ed21afb33f2a5b",
+      "code": "600036",
+      "day": "2026-01-05",
+      "phase": "close",
+      "lease": 1,
+      "stamp": "2026-01-05T15:30:00+08:00",
+      "status": "DONE",
+      "detail": {
+        "late": false,
+        "input_hash": null,
+        "sample_id": null
+      }
+    },
+    {
+      "plan": "5699ec926d9548a6b9ed21afb33f2a5b",
+      "code": "600036",
+      "day": "2026-01-06",
+      "phase": "open",
+      "lease": 1,
+      "stamp": "2026-01-06T09:31:00+08:00",
+      "status": "DONE",
+      "detail": {
+        "late": false
+      }
+    },
+    {
+      "plan": "5699ec926d9548a6b9ed21afb33f2a5b",
+      "code": "600036",
+      "day": "2026-01-06",
+      "phase": "observe",
+      "lease": 1,
+      "stamp": "2026-01-06T14:35:00+08:00",
+      "status": "DONE",
+      "detail": {
+        "day": "2026-01-06",
+        "sources": {
+          "东方财富新闻": {
+            "state": "EMPTY",
+            "count": 0,
+            "stamp": "2026-01-06T14:35:00+08:00",
+            "version": 1,
+            "error": null,
+            "partial": false
+          },
+          "东方财富公告": {
+            "state": "EMPTY",
+            "count": 0,
+            "stamp": "2026-01-06T14:35:00+08:00",
+            "version": 1,
+            "error": null,
+            "partial": false
+          },
+          "巨潮资讯公告": {
+            "state": "EMPTY",
+            "count": 0,
+            "stamp": "2026-01-06T14:35:00+08:00",
+            "version": 1,
+            "error": null,
+            "partial": false
+          }
+        },
+        "late": false,
+        "failed": false
+      }
+    },
+    {
+      "plan": "5699ec926d9548a6b9ed21afb33f2a5b",
+      "code": "600036",
+      "day": "2026-01-06",
+      "phase": "archive",
+      "lease": 1,
+      "stamp": "2026-01-06T15:05:00+08:00",
+      "status": "DONE",
+      "detail": {
+        "late": false
+      }
+    },
+    {
+      "plan": "5699ec926d9548a6b9ed21afb33f2a5b",
+      "code": "600036",
+      "day": "2026-01-06",
+      "phase": "close",
+      "lease": 1,
+      "stamp": "2026-01-06T15:30:00+08:00",
+      "status": "DONE",
+      "detail": {
+        "late": false,
+        "input_hash": null,
+        "sample_id": null
+      }
+    }
+  ],
+  "results": [
+    {
+      "day": "2026-01-05",
+      "pending": {
+        "order_id": "2026-01-05-BUY",
+        "signal_date": "2026-01-05",
+        "side": "BUY",
+        "weight": 0.3,
+        "reason": "入场条件通过"
+      },
+      "execution": null,
+      "assets": 100000.0,
+      "eligible": true
+    },
+    {
+      "day": "2026-01-06",
+      "pending": null,
+      "execution": {
+        "order_id": "2026-01-05-BUY",
+        "signal_date": "2026-01-05",
+        "side": "BUY",
+        "weight": 0.3,
+        "reason": "入场条件通过",
+        "date": "2026-01-06",
+        "quantity": 2900,
+        "status": "成交",
+        "price": 10.009999999999998,
+        "fee": 7.547539999999998,
+        "commission": 7.257249999999998,
+        "transfer": 0.29028999999999994,
+        "tax": 0,
+        "slip": 28.99999999999423,
+        "gross": 29028.999999999993,
+        "pnl": null,
+        "gross_pnl": null
+      },
+      "assets": 99963.45246,
+      "eligible": true
+    }
+  ]
+}

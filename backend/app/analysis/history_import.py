@@ -85,7 +85,7 @@ def enrich_announcements(dataset_id):
     return history_store.save(data)
 
 
-def corporate_actions(code):
+def corporate_actions(code, cash_actions=None):
     """Read both dividend and rights-issue ex-date tables; fail closed on schema errors."""
     import pandas as pd
     from io import StringIO
@@ -101,9 +101,34 @@ def corporate_actions(code):
         column = next((c for c in table.columns if label in (c if isinstance(c,tuple) else (c,))), None)
         if column is None:
             raise ValueError("Unrecognized action calendar")
+        if index==12 and cash_actions is not None:
+            extract_cash_actions(table,column,url,code,cash_actions)
         for value in pd.to_datetime(table[column], errors="coerce").dropna():
             dates.add(value.date().isoformat())
     return dates, url
+
+
+def extract_cash_actions(table, column, url, code, result):
+    # Only pure cash distributions. Unknown issue/listing terms must stop replay.
+    import math
+    def find(label):
+        return next((c for c in table.columns if label in str(c)),None)
+    cols=[find(s) for s in ("股权登记日","送股","转增","派息","进度")]
+    if None in cols:
+        return
+    for _,row in table.iterrows():
+        try:
+            record,bonus,transfer,cash,status=[row[k] for k in cols]
+            day=str(row[column])[:10]
+            record=str(record)[:10]
+            amount=float(cash)/10
+            if (str(status).strip()!="实施" or float(bonus) or float(transfer)
+                    or not math.isfinite(amount) or amount<=0 or timestamp(record)>=timestamp(day)):
+                continue
+            result[code,day]=dict(record=record,ex=day,pay=day,cash=amount,bonus=0,
+                                  transfer=0,listing=day,source=url,estimated_payment=True)
+        except (ValueError,TypeError,OverflowError):
+            continue
 
 
 def collect(codes, start, end):
